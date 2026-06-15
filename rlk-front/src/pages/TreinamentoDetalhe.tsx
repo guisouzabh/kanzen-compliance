@@ -5,10 +5,11 @@ import {
   Popconfirm
 } from 'antd';
 import {
-  ArrowLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined, CopyOutlined
+  ArrowLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined, CopyOutlined, ReloadOutlined
 } from '@ant-design/icons';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import OdinAssistant from '../components/OdinAssistant';
 
 const { Title, Text, Paragraph } = Typography;
 const { TabPane } = Tabs;
@@ -80,6 +81,7 @@ export default function TreinamentoDetalhe() {
   const [modalMaterial, setModalMaterial] = useState(false);
   const [modalPergunta, setModalPergunta] = useState(false);
   const [modalTurma, setModalTurma] = useState(false);
+  const [bannerOdinFechado, setBannerOdinFechado] = useState(false);
   const [editandoMaterial, setEditandoMaterial] = useState<Material | null>(null);
   const [editandoPergunta, setEditandoPergunta] = useState<Pergunta | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -275,10 +277,29 @@ export default function TreinamentoDetalhe() {
 
   return (
     <>
+      {!bannerOdinFechado ? (
+        <OdinAssistant
+          variant="banner"
+          onDismissBanner={() => setBannerOdinFechado(true)}
+          context={{ tela: 'capacitacao-treinamento-detalhe', treinamentoId: id ?? null, totalTurmas: turmas.length }}
+        />
+      ) : null}
+
       <Row align="middle" gutter={12} style={{ marginBottom: 16 }}>
         <Col><Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/capacitacao')} /></Col>
         <Col flex={1}><Title level={4} style={{ margin: 0 }}>{plano.nome}</Title></Col>
-        <Col><Tag color={plano.status === 'EM_ANDAMENTO' ? 'processing' : 'default'}>{plano.status.replace('_', ' ')}</Tag></Col>
+        <Col>
+          <Space>
+            {bannerOdinFechado ? (
+              <OdinAssistant
+                variant="compact"
+                context={{ tela: 'capacitacao-treinamento-detalhe', treinamentoId: id ?? null, totalTurmas: turmas.length }}
+              />
+            ) : null}
+            <Button icon={<ReloadOutlined />} onClick={() => carregar()} />
+            <Tag color={plano.status === 'EM_ANDAMENTO' ? 'processing' : 'default'}>{plano.status.replace('_', ' ')}</Tag>
+          </Space>
+        </Col>
       </Row>
 
       <Text type="secondary">Empresa: {plano.empresa_nome}</Text>

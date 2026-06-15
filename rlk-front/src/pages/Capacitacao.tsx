@@ -2,10 +2,11 @@ import { useEffect, useState, useCallback } from 'react';
 import {
   App, Button, Card, Col, Form, Input, Modal, Row, Select, Space, Spin, Table, Tag, Typography
 } from 'antd';
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useEmpresaContext } from '../contexts/EmpresaContext';
+import OdinAssistant from '../components/OdinAssistant';
 
 const { Title, Text } = Typography;
 
@@ -45,6 +46,7 @@ export default function Capacitacao() {
   const [loading, setLoading] = useState(false);
   const [modalAberto, setModalAberto] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [bannerOdinFechado, setBannerOdinFechado] = useState(false);
   const [form] = Form.useForm();
 
   const carregar = useCallback(async () => {
@@ -81,6 +83,11 @@ export default function Capacitacao() {
     }
   };
 
+  async function atualizarTela(showMessage = false) {
+    await carregar();
+    if (showMessage) message.success('Treinamentos atualizados');
+  }
+
   const colunas = [
     {
       title: 'Nome',
@@ -113,12 +120,29 @@ export default function Capacitacao() {
 
   return (
     <>
+      {!bannerOdinFechado ? (
+        <OdinAssistant
+          variant="banner"
+          onDismissBanner={() => setBannerOdinFechado(true)}
+          context={{ tela: 'capacitacao-programas', totalRegistros: treinamentos.length, empresaSelecionadaId: empresaId ?? null }}
+        />
+      ) : null}
+
       <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
         <Col><Title level={4} style={{ margin: 0 }}>Programas de Treinamento LGPD</Title></Col>
         <Col>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalAberto(true)}>
-            Novo Plano de Treinamento
-          </Button>
+          <Space>
+            {bannerOdinFechado ? (
+              <OdinAssistant
+                variant="compact"
+                context={{ tela: 'capacitacao-programas', totalRegistros: treinamentos.length, empresaSelecionadaId: empresaId ?? null }}
+              />
+            ) : null}
+            <Button icon={<ReloadOutlined />} onClick={() => atualizarTela(true)} />
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalAberto(true)}>
+              Novo Plano de Treinamento
+            </Button>
+          </Space>
         </Col>
       </Row>
 

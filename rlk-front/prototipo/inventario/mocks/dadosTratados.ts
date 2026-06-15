@@ -1,0 +1,90 @@
+import type { DadosPorProcesso } from '../types';
+
+export const DADOS_TRATADOS_MOCK: DadosPorProcesso = {
+  'RH-001': [
+    {
+      id: 'dado-rh-001-1',
+      categoriaId: 'cat-1',
+      dadoEspecifico: 'Nome completo',
+      sensivel: false,
+      menor: false,
+      origemId: 'origem-titular-formulario',
+    },
+    {
+      id: 'dado-rh-001-2',
+      categoriaId: 'cat-4',
+      dadoEspecifico: 'CPF e RG',
+      sensivel: false,
+      menor: false,
+      origemId: 'origem-titular-formulario',
+    },
+    {
+      id: 'dado-rh-001-3',
+      categoriaId: 'cat-9',
+      dadoEspecifico: 'Atestado admissional',
+      sensivel: true,
+      menor: false,
+      origemId: 'origem-terceiro-clinica',
+    },
+    {
+      id: 'dado-rh-001-4',
+      categoriaId: 'cat-4',
+      dadoEspecifico: 'Certidão de nascimento de dependente',
+      sensivel: false,
+      menor: true,
+      origemId: 'origem-titular-formulario',
+    },
+  ],
+  'RH-002': [
+    {
+      id: 'dado-rh-002-1',
+      categoriaId: 'cat-1',
+      dadoEspecifico: 'Nome completo',
+      sensivel: false,
+      menor: false,
+      origemId: 'origem-sistema-rh',
+    },
+    {
+      id: 'dado-rh-002-2',
+      categoriaId: 'cat-7',
+      dadoEspecifico: 'Banco, agência e conta',
+      sensivel: false,
+      menor: false,
+      origemId: 'origem-titular-formulario',
+    },
+    {
+      id: 'dado-rh-002-3',
+      categoriaId: 'cat-6',
+      dadoEspecifico: 'Salário bruto e descontos',
+      sensivel: false,
+      menor: false,
+      origemId: 'origem-sistema-rh',
+    },
+  ],
+  'FIN-002': [
+    {
+      id: 'dado-fin-002-1',
+      categoriaId: 'cat-1',
+      dadoEspecifico: 'Nome do contato financeiro',
+      sensivel: false,
+      menor: false,
+      origemId: 'origem-sistema-erp',
+    },
+    {
+      id: 'dado-fin-002-2',
+      categoriaId: 'cat-2',
+      dadoEspecifico: 'E-mail e telefone',
+      sensivel: false,
+      menor: false,
+      origemId: 'origem-sistema-erp',
+    },
+    {
+      id: 'dado-fin-002-3',
+      categoriaId: 'cat-6',
+      dadoEspecifico: 'Histórico de inadimplência',
+      sensivel: false,
+      menor: false,
+      origemId: 'origem-sistema-erp',
+    },
+  ],
+};

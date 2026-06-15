@@ -23,7 +23,8 @@ import {
   ReloadOutlined,
   DeleteOutlined,
   EditOutlined,
-  UploadOutlined
+  UploadOutlined,
+  SearchOutlined
 } from '@ant-design/icons';
 import api from '../services/api';
 import type { UploadFile, UploadProps } from 'antd/es/upload/interface';
@@ -159,6 +160,7 @@ function Empresas() {
   const [buscandoCnae, setBuscandoCnae] = useState(false);
   const [cnaeResultados, setCnaeResultados] = useState<CnaeBuscaItem[]>([]);
   const [catalogoCnae, setCatalogoCnae] = useState<Record<string, string>>({});
+  const [filtroTexto, setFiltroTexto] = useState('');
   const cnaeTimeoutRef = useRef<number | null>(null);
   const cnaeRequestIdRef = useRef(0);
   const [form] = Form.useForm();
@@ -194,6 +196,15 @@ function Empresas() {
   }, []);
 
   const estaEditando = useMemo(() => editandoId !== null, [editandoId]);
+  const empresasFiltradas = useMemo(() => {
+    const termo = filtroTexto.trim().toLowerCase();
+    if (!termo) return empresas;
+    return empresas.filter((empresa) =>
+      [empresa.nome, empresa.cnpj, empresa.razao_social, empresa.ramo_atuacao]
+        .filter(Boolean)
+        .some((valor) => String(valor).toLowerCase().includes(termo))
+    );
+  }, [empresas, filtroTexto]);
 
   function incluirNoCatalogoCnae(itens: CnaeBuscaItem[]) {
     if (!itens.length) return;
@@ -444,17 +455,17 @@ function Empresas() {
   }
 
   return (
-    <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      <Flex align="center" justify="space-between">
+    <Space direction="vertical" size="middle" className="bo-page">
+      <div className="bo-page-header">
         <div>
-          <Typography.Title level={3} style={{ margin: 0 }}>
+          <Typography.Title level={4} className="bo-page-title">
             Empresas
           </Typography.Title>
-          <Typography.Text type="secondary">
+          <Typography.Text type="secondary" className="bo-page-subtitle">
             Cadastre e gerencie as empresas do tenant.
           </Typography.Text>
         </div>
-        <Space>
+        <div className="bo-page-actions">
           <Button icon={<ReloadOutlined />} onClick={() => carregarEmpresas(true)} />
           <Button
             type="primary"
@@ -466,104 +477,118 @@ function Empresas() {
           >
             Nova empresa
           </Button>
-        </Space>
-      </Flex>
+        </div>
+      </div>
 
-      <Card title="Lista de empresas">
+      <Card className="bo-section-card" title="Empresas cadastradas">
         {carregando ? (
           <Skeleton active />
-        ) : empresas.length === 0 ? (
+        ) : empresasFiltradas.length === 0 ? (
           <Empty description="Nenhuma empresa cadastrada" />
         ) : (
-          <Table
-            rowKey="id"
-            dataSource={empresas}
-            pagination={false}
-            size="middle"
-            columns={[
-              { title: 'ID', dataIndex: 'id', width: 80 },
-              { title: 'Nome', dataIndex: 'nome' },
-              { title: 'CNPJ', dataIndex: 'cnpj' },
-              {
-                title: 'Tipo',
-                dataIndex: 'matriz_ou_filial',
-                render: (value: Empresa['matriz_ou_filial']) => (
-                  <Tag color={value === 'MATRIZ' ? 'blue' : 'volcano'}>
-                    {value}
-                  </Tag>
-                ),
-                width: 120
-              },
-              {
-                title: 'Maturidade',
-                dataIndex: 'parametro_maturidade',
-                render: (value?: number) => {
-                  const info = typeof value === 'number' ? mapaMaturidade.get(value) : undefined;
-                  return (
-                    <Tag color={info?.value === 0 ? 'default' : info?.value === 1 ? 'gold' : info?.value === 2 ? 'blue' : info?.value === 3 ? 'green' : 'geekblue'}>
-                      {info ? `${info.label} (${info.value})` : '—'}
+          <>
+            <Flex justify="space-between" align="center" gap={8} wrap className="bo-filter-row">
+              <Input
+                allowClear
+                value={filtroTexto}
+                onChange={(event) => setFiltroTexto(event.target.value)}
+                placeholder="Buscar por nome, CNPJ, razão social ou ramo"
+                prefix={<SearchOutlined />}
+                style={{ width: 360, maxWidth: '100%' }}
+              />
+              <Tag color="blue">{empresasFiltradas.length} registros</Tag>
+            </Flex>
+
+            <Table
+              rowKey="id"
+              dataSource={empresasFiltradas}
+              pagination={{ pageSize: 12, showSizeChanger: false }}
+              size="small"
+              columns={[
+                { title: 'ID', dataIndex: 'id', width: 80 },
+                { title: 'Nome', dataIndex: 'nome' },
+                { title: 'CNPJ', dataIndex: 'cnpj' },
+                {
+                  title: 'Tipo',
+                  dataIndex: 'matriz_ou_filial',
+                  render: (value: Empresa['matriz_ou_filial']) => (
+                    <Tag color={value === 'MATRIZ' ? 'blue' : 'magenta'}>
+                      {value}
                     </Tag>
-                  );
+                  ),
+                  width: 120
                 },
-                width: 160
-              },
-              {
-                title: 'Sanções',
-                dataIndex: 'termometro_sancoes_id',
-                render: (value?: number) => {
-                  const info = typeof value === 'number' ? mapaSancoes.get(value) : undefined;
-                  return <Tag color="purple">{info ? info.nome : '—'}</Tag>;
+                {
+                  title: 'Maturidade',
+                  dataIndex: 'parametro_maturidade',
+                  render: (value?: number) => {
+                    const info = typeof value === 'number' ? mapaMaturidade.get(value) : undefined;
+                    return (
+                      <Tag color={info?.value === 0 ? 'default' : info?.value === 1 ? 'gold' : info?.value === 2 ? 'blue' : info?.value === 3 ? 'green' : 'geekblue'}>
+                        {info ? `${info.label} (${info.value})` : '—'}
+                      </Tag>
+                    );
+                  },
+                  width: 168
                 },
-                width: 180
-              },
-              { title: 'Razão Social', dataIndex: 'razao_social' },
-              {
-                title: 'Ramo de atuação',
-                dataIndex: 'ramo_atuacao',
-                render: (value?: string | null) => value || '—'
-              },
-              {
-                title: 'CNAE principal',
-                dataIndex: 'cnae_principal_codigo',
-                render: (_: string | null | undefined, record: Empresa) =>
-                  record.cnae_principal_codigo && record.cnae_principal_descricao
-                    ? `${record.cnae_principal_codigo} - ${record.cnae_principal_descricao}`
-                    : '—'
-              },
-              {
-                title: 'Ações',
-                dataIndex: 'acoes',
-                width: 160,
-                render: (_: unknown, record: Empresa) => (
-                  <Space>
-                    <Button
-                      size="small"
-                      icon={<EditOutlined />}
-                      onClick={() => iniciarEdicao(record)}
-                    >
-                      Editar
-                    </Button>
-                    <Popconfirm
-                      title="Excluir empresa"
-                      description="Confirmar exclusão?"
-                      okText="Sim"
-                      cancelText="Não"
-                      onConfirm={() => handleDelete(record.id)}
-                      okButtonProps={{ danger: true }}
-                    >
+                {
+                  title: 'Sanções',
+                  dataIndex: 'termometro_sancoes_id',
+                  render: (value?: number) => {
+                    const info = typeof value === 'number' ? mapaSancoes.get(value) : undefined;
+                    return <Tag color="magenta">{info ? info.nome : '—'}</Tag>;
+                  },
+                  width: 180
+                },
+                { title: 'Razão Social', dataIndex: 'razao_social' },
+                {
+                  title: 'Ramo de atuação',
+                  dataIndex: 'ramo_atuacao',
+                  render: (value?: string | null) => value || '—'
+                },
+                {
+                  title: 'CNAE principal',
+                  dataIndex: 'cnae_principal_codigo',
+                  render: (_: string | null | undefined, record: Empresa) =>
+                    record.cnae_principal_codigo && record.cnae_principal_descricao
+                      ? `${record.cnae_principal_codigo} - ${record.cnae_principal_descricao}`
+                      : '—'
+                },
+                {
+                  title: 'Ações',
+                  dataIndex: 'acoes',
+                  width: 160,
+                  render: (_: unknown, record: Empresa) => (
+                    <Space>
                       <Button
                         size="small"
-                        danger
-                        icon={<DeleteOutlined />}
+                        icon={<EditOutlined />}
+                        onClick={() => iniciarEdicao(record)}
                       >
-                        Excluir
+                        Editar
                       </Button>
-                    </Popconfirm>
-                  </Space>
-                )
-              }
-            ]}
-          />
+                      <Popconfirm
+                        title="Excluir empresa"
+                        description="Confirmar exclusão?"
+                        okText="Sim"
+                        cancelText="Não"
+                        onConfirm={() => handleDelete(record.id)}
+                        okButtonProps={{ danger: true }}
+                      >
+                        <Button
+                          size="small"
+                          danger
+                          icon={<DeleteOutlined />}
+                        >
+                          Excluir
+                        </Button>
+                      </Popconfirm>
+                    </Space>
+                  )
+                }
+              ]}
+            />
+          </>
         )}
       </Card>
 

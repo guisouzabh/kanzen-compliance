@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Alert, Button, Card, Form, Input, Typography, Space, Flex } from 'antd';
 import api from '../services/api';
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 export default function Login() {
   const [carregando, setCarregando] = useState(false);
@@ -19,7 +19,7 @@ export default function Login() {
       const response = await api.post('/auth/login', values);
       localStorage.setItem('token', response.data.token);
       window.dispatchEvent(new Event('auth:token'));
-      navigate('/dashboard');
+      navigate('/home');
     } catch (err: any) {
       setErro(err?.response?.data?.erro || 'Erro ao fazer login');
     } finally {
@@ -39,9 +39,11 @@ export default function Login() {
       >
         <Space direction="vertical" style={{ width: '100%' }} size="large">
           <div style={{ textAlign: 'center' }}>
-            <Title level={3} style={{ marginBottom: 4, color: '#0b5be1' }}>
-              RLK Login
-            </Title>
+            <img
+              src="/Vanttagem.png"
+              alt="Vanttagem"
+              style={{ width: '100%', maxWidth: 220, height: 'auto', marginBottom: 8 }}
+            />
             <Text type="secondary">Acesse o painel administrativo</Text>
           </div>
 
@@ -71,6 +73,10 @@ export default function Login() {
             >
               <Input.Password placeholder="••••••" />
             </Form.Item>
+
+            <div style={{ textAlign: 'right', marginBottom: 12 }}>
+              <Link to="/esqueci-senha">Esqueci minha senha</Link>
+            </div>
 
             <Button
               type="primary"

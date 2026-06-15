@@ -35,13 +35,14 @@ import treinamentoPublicoRoutes from './routes/treinamentoPublicoRoutes';
 import avaliacaoRiscoRoutes from './routes/avaliacaoRiscoRoutes';
 import treinamentoLgpdRoutes from './routes/treinamentoLgpdRoutes';
 import colaboradorRoutes from './routes/colaboradorRoutes';
+import onlyofficeRoutes from './routes/onlyofficeRoutes';
 import { errorHandler } from './middleware/errorHandler';
 
 const app = express();
 
 app.set('trust proxy', 1);
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 app.use(morgan('dev'));
 app.use('/uploads', express.static(path.resolve(__dirname, '..', 'uploads')));
 app.use('/arquivos-s3', express.static(path.resolve(__dirname, '..', 'arquivos-s3')));
@@ -50,6 +51,7 @@ app.use('/arquivos-s3', express.static(path.resolve(__dirname, '..', 'arquivos-s
 app.use('/api/v1', authRoutes);
 app.use('/api/v1', diagnosticoPublicoRoutes);
 app.use('/api/v1', treinamentoPublicoRoutes);
+app.use('/api/v1', onlyofficeRoutes);
 
 // Rotas protegidas (empresas)
 app.use('/api/v1', empresaRoutes);

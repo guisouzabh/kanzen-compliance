@@ -27,6 +27,7 @@ import {
 } from '@ant-design/icons';
 import api from '../services/api';
 import { useEmpresaContext } from '../contexts/EmpresaContext';
+import OdinAssistant from '../components/OdinAssistant';
 
 type StatusComite = 'ATIVO' | 'INATIVO';
 type PapelComite = 'PRESIDENTE' | 'SECRETARIO' | 'MEMBRO';
@@ -88,6 +89,7 @@ function Comites() {
   const [salvandoMembro, setSalvandoMembro] = useState(false);
   const [modalComiteAberta, setModalComiteAberta] = useState(false);
   const [modalMembroAberta, setModalMembroAberta] = useState(false);
+  const [bannerOdinFechado, setBannerOdinFechado] = useState(false);
   const [comiteEmEdicao, setComiteEmEdicao] = useState<Comite | null>(null);
   const [formComite] = Form.useForm<ComiteFormValues>();
   const [formMembro] = Form.useForm<MembroFormValues>();
@@ -292,6 +294,18 @@ function Comites() {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
+      {!bannerOdinFechado ? (
+        <OdinAssistant
+          variant="banner"
+          onDismissBanner={() => setBannerOdinFechado(true)}
+          context={{
+            tela: 'governanca-comites',
+            empresaSelecionadaId: empresaSelecionada ?? null,
+            totalRegistros: comites.length
+          }}
+        />
+      ) : null}
+
       <Flex align="center" justify="space-between">
         <div>
           <Typography.Title level={3} style={{ margin: 0 }}>
@@ -305,6 +319,16 @@ function Comites() {
           </Typography.Text>
         </div>
         <Space>
+          {bannerOdinFechado ? (
+            <OdinAssistant
+              variant="compact"
+              context={{
+                tela: 'governanca-comites',
+                empresaSelecionadaId: empresaSelecionada ?? null,
+                totalRegistros: comites.length
+              }}
+            />
+          ) : null}
           <Button icon={<ReloadOutlined />} onClick={() => carregarComites(true)} />
           <Button
             type="primary"

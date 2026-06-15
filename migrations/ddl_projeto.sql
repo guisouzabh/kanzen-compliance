@@ -28,6 +28,7 @@ CREATE TABLE `classificacoes` (
 CREATE TABLE `comites` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `tenant_id` int(11) NOT NULL,
+  `empresa_id` int(11) NOT NULL,
   `nome` varchar(150) NOT NULL,
   `descricao` text DEFAULT NULL,
   `status` enum('ATIVO','INATIVO') NOT NULL DEFAULT 'ATIVO',
@@ -35,8 +36,9 @@ CREATE TABLE `comites` (
   `created_at` timestamp NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_comites_tenant_nome` (`tenant_id`,`nome`),
+  UNIQUE KEY `uk_comites_tenant_empresa_nome` (`tenant_id`,`empresa_id`,`nome`),
   KEY `idx_comites_tenant` (`tenant_id`),
+  KEY `idx_comites_empresa` (`empresa_id`),
   KEY `idx_comites_tenant_tipo` (`tenant_id`,`tipo`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

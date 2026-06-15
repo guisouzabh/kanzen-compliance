@@ -26,7 +26,7 @@ function RequireAuth({ allowedRoles }: RequireAuthProps) {
   if (allowedRoles && allowedRoles.length > 0) {
     const role = getRoleFromToken(token);
     if (!role || !allowedRoles.includes(role)) {
-      return <Navigate to="/dashboard" replace />;
+      return <Navigate to="/home" replace />;
     }
   }
 

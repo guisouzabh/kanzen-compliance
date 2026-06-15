@@ -1,10 +1,30 @@
+import { createElement } from 'react';
+import type { ReactNode } from 'react';
+import { Tag } from 'antd';
 import type { MenuProps } from 'antd';
+import {
+  AlertOutlined,
+  AppstoreOutlined,
+  AuditOutlined,
+  BarChartOutlined,
+  BankOutlined,
+  CrownOutlined,
+  DatabaseOutlined,
+  FileTextOutlined,
+  ExperimentOutlined,
+  MoreOutlined,
+  SafetyCertificateOutlined,
+  SecurityScanOutlined,
+  SolutionOutlined,
+  TeamOutlined,
+  ReadOutlined
+} from '@ant-design/icons';
 
 type MenuItem = Required<MenuProps>['items'][number];
 
 export interface NavigationItem {
   key: string;
-  label: string;
+  label: ReactNode;
   path: string;
   roles?: string[];
   hiddenInMenu?: boolean;
@@ -13,14 +33,25 @@ export interface NavigationItem {
 export interface NavigationModule {
   key: string;
   label: string;
+  icon?: ReactNode;
   roles?: string[];
   items: NavigationItem[];
 }
 
 const NAVIGATION_MODULES: NavigationModule[] = [
   {
+    key: 'inicio',
+    label: 'Início',
+    icon: createElement(AppstoreOutlined),
+    items: [
+      { key: 'home', label: 'Home', path: '/home' },
+      { key: 'atividades', label: 'Atividades', path: '/atividades' }
+    ]
+  },
+  {
     key: 'minha-empresa',
     label: 'Minha Empresa',
+    icon: createElement(BankOutlined),
     items: [
       { key: 'empresa-dados', label: 'Dados da Empresa', path: '/empresas' },
       { key: 'empresa-usuarios', label: 'Usuarios da Empresa', path: '/usuarios' },
@@ -30,7 +61,8 @@ const NAVIGATION_MODULES: NavigationModule[] = [
   },
   {
     key: 'governanca',
-    label: 'Governanca',
+    label: 'Governança',
+    icon: createElement(SafetyCertificateOutlined),
     items: [
       { key: 'governanca-documentos-empresa', label: 'Documentos da Empresa', path: '/documentos-empresa' },
       { key: 'governanca-comite', label: 'Comite', path: '/comites' },
@@ -39,18 +71,29 @@ const NAVIGATION_MODULES: NavigationModule[] = [
   },
   {
     key: 'inventario-dados',
-    label: 'Inventario de Dados',
+    label: 'Inventário de Dados',
+    icon: createElement(DatabaseOutlined),
     items: [
-      { key: 'inventario-lista', label: 'Inventario', path: '/inventario-dados' },
-      { key: 'inventario-base-legais', label: 'Base Legais', path: '/base-legais' },
-      { key: 'inventario-categorias', label: 'Categorias de Dados', path: '/categorias-dados' },
-      { key: 'inventario-processos', label: 'Processos', path: '/processos' },
-      { key: 'inventario-mapa', label: 'Mapa LGPD', path: '/lgpd-mapa' }
+      {
+        key: 'inventario-mapeamento-beta',
+        label: createElement(
+          'span',
+          { style: { alignItems: 'center', display: 'inline-flex', gap: 6 } },
+          createElement(Tag, { color: 'blue', style: { marginInlineEnd: 0 } }, 'BETA'),
+          'Mapeamento de Dados'
+        ),
+        path: '/inventario-dados/prototipo'
+      },
+      { key: 'inventario-origens-coletas', label: 'Origens e Coletas', path: '/inventario-dados/origens-coletas', hiddenInMenu: true },
+      { key: 'inventario-base-legais', label: 'Base Legais', path: '/base-legais', hiddenInMenu: true },
+      { key: 'inventario-categorias', label: 'Categorias de Dados', path: '/categorias-dados', hiddenInMenu: true },
+      { key: 'inventario-processos', label: 'Processos', path: '/processos', hiddenInMenu: true }
     ]
   },
   {
     key: 'acoes',
-    label: 'Acoes',
+    label: 'Ações',
+    icon: createElement(AppstoreOutlined),
     items: [
       { key: 'acoes-planos', label: 'Planos de Acoes', path: '/planos-acoes' },
       { key: 'acoes-matriz', label: 'Matriz de Acoes', path: '/matriz-acoes' },
@@ -60,6 +103,7 @@ const NAVIGATION_MODULES: NavigationModule[] = [
   {
     key: 'requisitos-legais',
     label: 'Requisitos Legais',
+    icon: createElement(FileTextOutlined),
     items: [
       { key: 'requisitos-lista', label: 'Requisitos', path: '/requisitos' },
       { key: 'requisitos-novo', label: 'Novo Requisito', path: '/requisitos/novo', hiddenInMenu: true }
@@ -68,11 +112,30 @@ const NAVIGATION_MODULES: NavigationModule[] = [
   {
     key: 'riscos',
     label: 'Riscos',
+    icon: createElement(AlertOutlined),
     items: [{ key: 'riscos-avaliacao', label: 'Avaliação de Risco LGPD', path: '/riscos' }]
   },
   {
+    key: 'gestao-terceiros',
+    label: 'Gestão de Terceiros',
+    icon: createElement(SolutionOutlined),
+    items: [
+      { key: 'terceiros-dashboard', label: 'Dashboard', path: '/gestao-terceiros' },
+      { key: 'terceiros-relacoes', label: 'Relações de Tratamento', path: '/gestao-terceiros/relacoes' },
+      { key: 'terceiros-avaliacoes', label: 'Avaliações', path: '/gestao-terceiros/avaliacoes' },
+      { key: 'terceiros-due-diligence', label: 'Due Diligence', path: '/gestao-terceiros/due-diligence' },
+      { key: 'terceiros-contratos', label: 'Contratos e DPAs', path: '/gestao-terceiros/contratos-dpas' },
+      { key: 'terceiros-transferencia', label: 'Transferência Internacional', path: '/gestao-terceiros/transferencia-internacional' },
+      { key: 'terceiros-suboperadores', label: 'Suboperadores', path: '/gestao-terceiros/suboperadores' },
+      { key: 'terceiros-evidencias', label: 'Evidências', path: '/gestao-terceiros/evidencias' },
+      { key: 'terceiros-monitoramento', label: 'Monitoramento', path: '/gestao-terceiros/monitoramento' },
+      { key: 'terceiros-incidentes', label: 'Incidentes Relacionados', path: '/gestao-terceiros/incidentes-relacionados' }
+    ]
+  },
+  {
     key: 'capacitacao',
-    label: 'Capacitacao',
+    label: 'Capacitação',
+    icon: createElement(ReadOutlined),
     items: [
       { key: 'capacitacao-programas', label: 'Programas de Treinamento', path: '/capacitacao' },
       { key: 'capacitacao-detalhe', label: 'Detalhe Treinamento', path: '/capacitacao/:id', hiddenInMenu: true },
@@ -82,11 +145,13 @@ const NAVIGATION_MODULES: NavigationModule[] = [
   {
     key: 'auditoria',
     label: 'Auditoria',
+    icon: createElement(AuditOutlined),
     items: [{ key: 'auditoria-plano', label: 'Plano e Achados', path: '/auditoria' }]
   },
   {
     key: 'relatorios',
-    label: 'Relatorios',
+    label: 'Relatórios',
+    icon: createElement(BarChartOutlined),
     items: [
       { key: 'relatorios-executivo', label: 'Dashboard Executivo', path: '/dashboard' },
       { key: 'relatorios-operacionais', label: 'Relatorios Operacionais', path: '/relatorios-operacionais' }
@@ -94,7 +159,8 @@ const NAVIGATION_MODULES: NavigationModule[] = [
   },
   {
     key: 'medidas-protecao',
-    label: 'Medidas de Protecao',
+    label: 'Medidas de Proteção',
+    icon: createElement(SecurityScanOutlined),
     items: [
       { key: 'medidas-diagnostico', label: 'Diagnostico LGPD', path: '/diagnostico-lgpd' },
       { key: 'medidas-status', label: 'Status LGPD', path: '/empresa-dados-status' },
@@ -103,12 +169,40 @@ const NAVIGATION_MODULES: NavigationModule[] = [
   },
   {
     key: 'direitos-titulares',
-    label: 'Direitos dos Titulares de Dados',
+    label: 'Titulares de Dados',
+    icon: createElement(TeamOutlined),
     items: [{ key: 'titular-solicitacoes', label: 'Solicitacoes', path: '/solicitacoes-titular' }]
+  },
+  {
+    key: 'prototipos',
+    label: 'Protótipos',
+    icon: createElement(ExperimentOutlined),
+    roles: ['ADMIN_MESTRE', 'ADMIN', 'USUARIO', 'GESTOR'],
+    items: [
+      {
+        key: 'prototipos-central-privacidade',
+        label: 'Central de Privacidade',
+        path: '/prototipos/central-privacidade',
+        roles: ['ADMIN_MESTRE', 'ADMIN', 'USUARIO', 'GESTOR']
+      },
+      {
+        key: 'prototipos-incidente-seguranca',
+        label: 'Incidente de Segurança',
+        path: '/prototipos/incidente-seguranca',
+        roles: ['ADMIN_MESTRE', 'ADMIN', 'USUARIO', 'GESTOR']
+      },
+      {
+        key: 'prototipo-onboarding',
+        label: 'Onboarding LGPD',
+        path: '/prototipo/onboarding',
+        roles: ['ADMIN_MESTRE', 'ADMIN', 'USUARIO', 'GESTOR']
+      }
+    ]
   },
   {
     key: 'mestre',
     label: 'Mestre',
+    icon: createElement(CrownOutlined),
     roles: ['ADMIN_MESTRE'],
     items: [
       {
@@ -128,6 +222,18 @@ const NAVIGATION_MODULES: NavigationModule[] = [
         label: 'Auditoria da Plataforma',
         path: '/mestre/auditoria-plataforma',
         roles: ['ADMIN_MESTRE']
+      }
+    ]
+  },
+  {
+    key: 'outros',
+    label: 'Outros',
+    icon: createElement(MoreOutlined),
+    items: [
+      {
+        key: 'outros-inventario-dados',
+        label: createElement('span', { style: { color: '#8c8c8c' } }, 'Inventario de Dados'),
+        path: '/inventario-dados'
       }
     ]
   }
@@ -184,7 +290,9 @@ export function getDefaultModulePath(module: NavigationModule | null): string | 
 export function buildTopLevelMenuItems(modules: NavigationModule[]): MenuItem[] {
   return modules.map((module) => ({
     key: module.key,
-    label: module.label
+    label: module.label,
+    icon: module.icon,
+    title: module.label
   }));
 }
 

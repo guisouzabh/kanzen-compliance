@@ -1,13 +1,11 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import {
-  App, Button, Card, Col, Form, Input, Modal, Popconfirm, Row,
+  App, Button, Card, Flex, Form, Input, Modal, Popconfirm,
   Select, Space, Spin, Table, Tag, Typography
 } from 'antd';
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import api from '../services/api';
 import { useEmpresaContext } from '../contexts/EmpresaContext';
-
-const { Title } = Typography;
 
 interface Colaborador {
   id: number;
@@ -37,6 +35,7 @@ export default function Colaboradores() {
   const [modalAberto, setModalAberto] = useState(false);
   const [editando, setEditando] = useState<Colaborador | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [filtroTexto, setFiltroTexto] = useState('');
   const [form] = Form.useForm();
 
   const carregar = useCallback(async () => {
@@ -113,21 +112,55 @@ export default function Colaboradores() {
       )
     }
   ];
+  const colaboradoresFiltrados = useMemo(() => {
+    const termo = filtroTexto.trim().toLowerCase();
+    if (!termo) return colaboradores;
+    return colaboradores.filter((colaborador) =>
+      [colaborador.nome, colaborador.email, colaborador.empresa_nome, colaborador.cargo, colaborador.identificador]
+        .filter(Boolean)
+        .some((campo) => String(campo).toLowerCase().includes(termo))
+    );
+  }, [colaboradores, filtroTexto]);
 
   return (
-    <>
-      <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
-        <Col><Title level={4} style={{ margin: 0 }}>Colaboradores</Title></Col>
-        <Col>
+    <Space direction="vertical" size="middle" className="bo-page">
+      <div className="bo-page-header">
+        <div>
+          <Typography.Title level={4} className="bo-page-title">
+            Colaboradores
+          </Typography.Title>
+          <Typography.Text type="secondary" className="bo-page-subtitle">
+            Gerencie colaboradores vinculados às empresas do tenant.
+          </Typography.Text>
+        </div>
+        <div className="bo-page-actions">
+          <Button icon={<ReloadOutlined />} onClick={carregar} />
           <Button type="primary" icon={<PlusOutlined />} onClick={() => abrir()}>
             Novo Colaborador
           </Button>
-        </Col>
-      </Row>
+        </div>
+      </div>
 
-      <Card>
+      <Card className="bo-section-card" title="Colaboradores cadastrados">
         <Spin spinning={loading}>
-          <Table dataSource={colaboradores} columns={colunas} rowKey="id" size="small" pagination={{ pageSize: 20 }} />
+          <Flex justify="space-between" align="center" gap={8} wrap className="bo-filter-row">
+            <Input
+              allowClear
+              value={filtroTexto}
+              onChange={(event) => setFiltroTexto(event.target.value)}
+              placeholder="Buscar por nome, e-mail, empresa ou cargo"
+              prefix={<SearchOutlined />}
+              style={{ width: 340, maxWidth: '100%' }}
+            />
+            <Tag color="blue">{colaboradoresFiltrados.length} registros</Tag>
+          </Flex>
+          <Table
+            dataSource={colaboradoresFiltrados}
+            columns={colunas}
+            rowKey="id"
+            size="small"
+            pagination={{ pageSize: 12, showSizeChanger: false }}
+          />
         </Spin>
       </Card>
 
@@ -147,35 +180,35 @@ export default function Colaboradores() {
               options={empresas.map((e) => ({ value: e.id, label: e.nome }))}
             />
           </Form.Item>
-          <Row gutter={12}>
-            <Col span={12}>
+          <Flex gap={12} wrap>
+            <div style={{ flex: '1 1 220px' }}>
               <Form.Item name="nome" label="Nome" rules={[{ required: true }]}><Input /></Form.Item>
-            </Col>
-            <Col span={12}>
+            </div>
+            <div style={{ flex: '1 1 220px' }}>
               <Form.Item name="email" label="E-mail" rules={[{ required: true, type: 'email' }]}><Input /></Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={12}>
-            <Col span={12}>
+            </div>
+          </Flex>
+          <Flex gap={12} wrap>
+            <div style={{ flex: '1 1 220px' }}>
               <Form.Item name="cpf" label="CPF"><Input /></Form.Item>
-            </Col>
-            <Col span={12}>
+            </div>
+            <div style={{ flex: '1 1 220px' }}>
               <Form.Item name="data_nascimento" label="Data de nascimento"><Input type="date" /></Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={12}>
-            <Col span={12}>
+            </div>
+          </Flex>
+          <Flex gap={12} wrap>
+            <div style={{ flex: '1 1 220px' }}>
               <Form.Item name="identificador" label="Identificador (matrícula etc.)"><Input /></Form.Item>
-            </Col>
-            <Col span={12}>
+            </div>
+            <div style={{ flex: '1 1 220px' }}>
               <Form.Item name="cargo" label="Cargo"><Input /></Form.Item>
-            </Col>
-          </Row>
+            </div>
+          </Flex>
           <Form.Item name="ativo" label="Ativo" initialValue={1}>
             <Select options={[{ value: 1, label: 'Sim' }, { value: 0, label: 'Não' }]} />
           </Form.Item>
         </Form>
       </Modal>
-    </>
+    </Space>
   );
 }

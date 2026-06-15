@@ -27,6 +27,7 @@ import {
 } from '@ant-design/icons';
 import api from '../services/api';
 import type { ProcessoLista } from '../types/Inventario';
+import OdinAssistant from '../components/OdinAssistant';
 
 type ProcessoFormValues = {
   nome: string;
@@ -68,6 +69,7 @@ function Processos() {
   const [modalAberta, setModalAberta] = useState(false);
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [deletandoId, setDeletandoId] = useState<number | null>(null);
+  const [bannerOdinFechado, setBannerOdinFechado] = useState(false);
   const [form] = Form.useForm<ProcessoFormValues>();
   const estaEditando = editandoId !== null;
 
@@ -225,8 +227,19 @@ function Processos() {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
+      {!bannerOdinFechado ? (
+        <OdinAssistant
+          variant="banner"
+          onDismissBanner={() => setBannerOdinFechado(true)}
+          context={{ tela: 'inventario-processos', totalRegistros: lista.length }}
+        />
+      ) : null}
+
       <Flex align="center" justify="flex-end">
         <Space>
+          {bannerOdinFechado ? (
+            <OdinAssistant variant="compact" context={{ tela: 'inventario-processos', totalRegistros: lista.length }} />
+          ) : null}
           <Button icon={<ReloadOutlined />} onClick={() => carregarDados(true)} />
           <Button type="primary" icon={<PlusOutlined />} onClick={() => abrirNovo()}>
             Novo processo

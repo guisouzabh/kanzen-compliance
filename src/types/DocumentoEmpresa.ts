@@ -14,6 +14,12 @@ export interface DocumentoEmpresa {
   documento_regulatorio_nome?: string;
   documento_regulatorio_sigla?: string | null;
   impacto?: number | null;
+  arquivo_publicado_id?: number | null;
+  versao_publicada?: string | null;
+  arquivo_rascunho_id?: number | null;
+  versao_rascunho?: string | null;
+  total_versoes_publicadas?: number;
+  total_versoes_rascunho?: number;
   status?: DocumentoEmpresaStatus;
   data_emissao?: Date | string | null;
   data_validade?: Date | string | null;

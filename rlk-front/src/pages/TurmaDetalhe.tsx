@@ -5,10 +5,11 @@ import {
 } from 'antd';
 import {
   ArrowLeftOutlined, CopyOutlined, DeleteOutlined, MailOutlined,
-  PlusOutlined, UploadOutlined
+  PlusOutlined, UploadOutlined, ReloadOutlined
 } from '@ant-design/icons';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import OdinAssistant from '../components/OdinAssistant';
 
 const { Title, Text } = Typography;
 const { TabPane } = Tabs;
@@ -86,6 +87,7 @@ export default function TurmaDetalhe() {
   const [modalImport, setModalImport] = useState(false);
   const [modalMaterial, setModalMaterial] = useState(false);
   const [modalClonar, setModalClonar] = useState(false);
+  const [bannerOdinFechado, setBannerOdinFechado] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [csvLinhas, setCsvLinhas] = useState<any[]>([]);
 
@@ -283,6 +285,14 @@ export default function TurmaDetalhe() {
 
   return (
     <>
+      {!bannerOdinFechado ? (
+        <OdinAssistant
+          variant="banner"
+          onDismissBanner={() => setBannerOdinFechado(true)}
+          context={{ tela: 'capacitacao-turma-detalhe', turmaId: turmaId ?? null, totalParticipantes: participantes.length }}
+        />
+      ) : null}
+
       <Row align="middle" gutter={12} style={{ marginBottom: 16 }}>
         <Col>
           <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(`/capacitacao/${turma.plano_id}`)} />
@@ -293,6 +303,13 @@ export default function TurmaDetalhe() {
         </Col>
         <Col>
           <Space>
+            {bannerOdinFechado ? (
+              <OdinAssistant
+                variant="compact"
+                context={{ tela: 'capacitacao-turma-detalhe', turmaId: turmaId ?? null, totalParticipantes: participantes.length }}
+              />
+            ) : null}
+            <Button icon={<ReloadOutlined />} onClick={() => carregar()} />
             <Tag color={turma.status === 'EM_ANDAMENTO' ? 'processing' : 'default'}>{turma.status}</Tag>
             {linkPublico && (
               <Button

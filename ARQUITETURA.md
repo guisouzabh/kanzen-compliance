@@ -250,5 +250,12 @@ Arquivos SQL de DDL e seed. Nomeados por data: `YYYY-MM-DD_descricao.sql`. Execu
 | `PORT`           | backend            | Porta do servidor (padrão: 3000)  |
 | `JWT_SECRET`     | backend            | Segredo para assinar o JWT        |
 | `DATABASE_URL`   | backend            | Connection string MariaDB         |
+| `SMTP_HOST`      | backend            | Host SMTP para envio de e-mails   |
+| `SMTP_PORT`      | backend            | Porta SMTP (ex: 587 ou 465)       |
+| `SMTP_USER`      | backend            | Usuário SMTP                      |
+| `SMTP_PASS`      | backend            | Senha SMTP                        |
+| `SMTP_FROM`      | backend            | Remetente padrão dos e-mails      |
+| `SMTP_SECURE`    | backend            | `true` para TLS implícito (465)   |
+| `PASSWORD_RESET_CODE_TTL_MINUTES` | backend | Validade do código de recuperação |
 | `VITE_API_URL`   | rlk-front, landing | URL base da API                   |
 | `VITE_WHATSAPP_NUMBER` | landing      | Número WhatsApp para CTAs         |

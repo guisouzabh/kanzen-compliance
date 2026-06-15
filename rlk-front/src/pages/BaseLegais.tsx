@@ -20,6 +20,7 @@ import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, SaveOutline
 import api from '../services/api';
 import { useEmpresaContext } from '../contexts/EmpresaContext';
 import type { BaseLegalEmpresaItem, BaseLegalStatus, DmBaseLegalItem } from '../types/BaseLegal';
+import OdinAssistant from '../components/OdinAssistant';
 
 type CatalogoFormValues = {
   codigo: string;
@@ -65,6 +66,7 @@ function BaseLegais() {
   const [carregandoEmpresa, setCarregandoEmpresa] = useState(true);
   const [salvandoCatalogo, setSalvandoCatalogo] = useState(false);
   const [salvandoEmpresa, setSalvandoEmpresa] = useState(false);
+  const [bannerOdinFechado, setBannerOdinFechado] = useState(false);
 
   const [modalCatalogoAberta, setModalCatalogoAberta] = useState(false);
   const [modalEmpresaAberta, setModalEmpresaAberta] = useState(false);
@@ -395,6 +397,19 @@ function BaseLegais() {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
+      {!bannerOdinFechado ? (
+        <OdinAssistant
+          variant="banner"
+          onDismissBanner={() => setBannerOdinFechado(true)}
+          context={{
+            tela: 'inventario-base-legais',
+            empresaSelecionadaId: empresaSelecionada ?? null,
+            totalCatalogo: catalogo.length,
+            totalVinculosEmpresa: listaEmpresa.length
+          }}
+        />
+      ) : null}
+
       <Flex align="center" justify="space-between">
         <div>
           <Typography.Title level={3} style={{ margin: 0 }}>
@@ -409,6 +424,17 @@ function BaseLegais() {
         </div>
 
         <Space>
+          {bannerOdinFechado ? (
+            <OdinAssistant
+              variant="compact"
+              context={{
+                tela: 'inventario-base-legais',
+                empresaSelecionadaId: empresaSelecionada ?? null,
+                totalCatalogo: catalogo.length,
+                totalVinculosEmpresa: listaEmpresa.length
+              }}
+            />
+          ) : null}
           <Button icon={<ReloadOutlined />} onClick={() => recarregarTudo(true)} />
           <Button
             type="primary"

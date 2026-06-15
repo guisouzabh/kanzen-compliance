@@ -16,13 +16,13 @@ import {
   message
 } from 'antd';
 import {
-  PlusOutlined,
   ReloadOutlined,
   SaveOutlined,
   UserAddOutlined,
   MailOutlined,
   ApartmentOutlined,
-  ClusterOutlined
+  ClusterOutlined,
+  SearchOutlined
 } from '@ant-design/icons';
 import api from '../services/api';
 import { useEmpresaContext } from '../contexts/EmpresaContext';
@@ -58,6 +58,7 @@ function Usuarios() {
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [modalAberta, setModalAberta] = useState(false);
+  const [filtroTexto, setFiltroTexto] = useState('');
   const [form] = Form.useForm<UsuarioFormValues>();
   const { empresas, empresaSelecionada } = useEmpresaContext();
 
@@ -75,6 +76,15 @@ function Usuarios() {
       (usuario) => usuario.empresa_id === empresaSelecionada || usuario.empresa_id == null
     );
   }, [usuarios, empresaSelecionada]);
+  const usuariosVisiveis = useMemo(() => {
+    const termo = filtroTexto.trim().toLowerCase();
+    if (!termo) return usuariosFiltrados;
+    return usuariosFiltrados.filter((usuario) =>
+      [usuario.nome, usuario.email, usuario.role]
+        .filter(Boolean)
+        .some((campo) => String(campo).toLowerCase().includes(termo))
+    );
+  }, [filtroTexto, usuariosFiltrados]);
 
   async function carregarAreas() {
     const areasResp = await api.get('/areas');
@@ -132,78 +142,92 @@ function Usuarios() {
   }
 
   return (
-    <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      <Flex align="center" justify="space-between">
+    <Space direction="vertical" size="middle" className="bo-page">
+      <div className="bo-page-header">
         <div>
-          <Typography.Title level={3} style={{ margin: 0 }}>
+          <Typography.Title level={4} className="bo-page-title">
             Usuários
           </Typography.Title>
-          <Typography.Text type="secondary">
+          <Typography.Text type="secondary" className="bo-page-subtitle">
             Cadastre usuários do tenant e vincule opcionalmente a uma empresa ou área.
           </Typography.Text>
         </div>
-        <Space>
+        <div className="bo-page-actions">
           <Button icon={<ReloadOutlined />} onClick={() => carregarUsuarios(true)} />
           <Button type="primary" icon={<UserAddOutlined />} onClick={abrirModal}>
             Novo usuário
           </Button>
-        </Space>
-      </Flex>
+        </div>
+      </div>
 
-      <Card title="Lista de usuários">
+      <Card className="bo-section-card" title="Usuários cadastrados">
         {carregando ? (
           <Skeleton active />
-        ) : usuariosFiltrados.length === 0 ? (
+        ) : usuariosVisiveis.length === 0 ? (
           <Empty description="Nenhum usuário cadastrado" />
         ) : (
-          <Table
-            rowKey="id"
-            dataSource={usuariosFiltrados}
-            pagination={false}
-            size="middle"
-            columns={[
-              { title: 'ID', dataIndex: 'id', width: 80 },
-              { title: 'Nome', dataIndex: 'nome' },
-              { title: 'Email', dataIndex: 'email' },
-              {
-                title: 'Empresa',
-                dataIndex: 'empresa_id',
-                render: (value: number | null | undefined) => {
-                  if (!value) return <Typography.Text type="secondary">—</Typography.Text>;
-                  const empresa = empresas.find((e) => e.id === value);
-                  return (
-                    <Space>
-                      <Tag color="blue">{empresa?.nome || 'Empresa'}</Tag>
-                      <Typography.Text type="secondary">#{value}</Typography.Text>
-                    </Space>
-                  );
+          <>
+            <Flex justify="space-between" align="center" gap={8} wrap className="bo-filter-row">
+              <Input
+                allowClear
+                value={filtroTexto}
+                onChange={(event) => setFiltroTexto(event.target.value)}
+                placeholder="Buscar por nome, e-mail ou perfil"
+                prefix={<SearchOutlined />}
+                style={{ width: 340, maxWidth: '100%' }}
+              />
+              <Tag color="blue">{usuariosVisiveis.length} registros</Tag>
+            </Flex>
+
+            <Table
+              rowKey="id"
+              dataSource={usuariosVisiveis}
+              pagination={{ pageSize: 12, showSizeChanger: false }}
+              size="small"
+              columns={[
+                { title: 'ID', dataIndex: 'id', width: 80 },
+                { title: 'Nome', dataIndex: 'nome' },
+                { title: 'Email', dataIndex: 'email' },
+                {
+                  title: 'Empresa',
+                  dataIndex: 'empresa_id',
+                  render: (value: number | null | undefined) => {
+                    if (!value) return <Typography.Text type="secondary">—</Typography.Text>;
+                    const empresa = empresas.find((e) => e.id === value);
+                    return (
+                      <Space>
+                        <Tag color="blue">{empresa?.nome || 'Empresa'}</Tag>
+                        <Typography.Text type="secondary">#{value}</Typography.Text>
+                      </Space>
+                    );
+                  }
+                },
+                {
+                  title: 'Área',
+                  dataIndex: 'area_id',
+                  render: (value: number | null | undefined) => {
+                    if (!value) return <Typography.Text type="secondary">—</Typography.Text>;
+                    const area = areas.find((a) => a.id === value);
+                    return (
+                      <Space>
+                        <Tag color="magenta">{area?.nome || 'Área'}</Tag>
+                        <Typography.Text type="secondary">#{value}</Typography.Text>
+                      </Space>
+                    );
+                  }
+                },
+                {
+                  title: 'Perfil',
+                  dataIndex: 'role',
+                  render: (value?: Usuario['role']) => (
+                    <Tag color={value === 'GESTOR' ? 'green' : value === 'USUARIO_TAREFA' ? 'gold' : 'blue'}>
+                      {value || 'COLABORADOR'}
+                    </Tag>
+                  )
                 }
-              },
-              {
-                title: 'Área',
-                dataIndex: 'area_id',
-                render: (value: number | null | undefined) => {
-                  if (!value) return <Typography.Text type="secondary">—</Typography.Text>;
-                  const area = areas.find((a) => a.id === value);
-                  return (
-                    <Space>
-                      <Tag color="purple">{area?.nome || 'Área'}</Tag>
-                      <Typography.Text type="secondary">#{value}</Typography.Text>
-                    </Space>
-                  );
-                }
-              },
-              {
-                title: 'Perfil',
-                dataIndex: 'role',
-                render: (value?: Usuario['role']) => (
-                  <Tag color={value === 'GESTOR' ? 'green' : value === 'USUARIO_TAREFA' ? 'gold' : 'blue'}>
-                    {value || 'COLABORADOR'}
-                  </Tag>
-                )
-              }
-            ]}
-          />
+              ]}
+            />
+          </>
         )}
       </Card>
 

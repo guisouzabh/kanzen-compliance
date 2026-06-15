@@ -22,6 +22,8 @@ export interface DocumentoArquivo {
   caminho_arquivo: string;
   hash_arquivo?: string | null;
   versao?: string | null;
+  titulo_versao?: string | null;
+  resumo_alteracoes?: string | null;
   motivo_rejeicao?: string | null;
   data_emissao?: Date | string | null;
   data_validade?: Date | string | null;

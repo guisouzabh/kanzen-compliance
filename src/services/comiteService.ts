@@ -1,11 +1,14 @@
 import { tenantExecute, tenantQuery } from '../db/tenantDb';
 import { AppError } from '../errors/AppError';
 import { Comite, ComiteMembro, ComiteTipo } from '../types/Comite';
+import { ensureComitesSchema } from '../db/comiteSchemaGuard';
 
 async function obterComiteValido(
   tenantId: number,
   comiteId: number
 ): Promise<{ id: number; tipo: ComiteTipo; empresa_id: number }> {
+  await ensureComitesSchema();
+
   const rows = await tenantQuery<{ id: number; tipo: ComiteTipo; empresa_id: number }>(
     tenantId,
     'SELECT id, tipo, empresa_id FROM comites WHERE tenant_id = ? AND id = ?',
@@ -49,6 +52,8 @@ async function existeNomeComite(
   nome: string,
   excluirId?: number
 ): Promise<boolean> {
+  await ensureComitesSchema();
+
   const sql = excluirId
     ? 'SELECT id FROM comites WHERE tenant_id = ? AND empresa_id = ? AND nome = ? AND id <> ? LIMIT 1'
     : 'SELECT id FROM comites WHERE tenant_id = ? AND empresa_id = ? AND nome = ? LIMIT 1';
@@ -63,6 +68,8 @@ async function existeComiteDpo(
   empresaId: number,
   excluirId?: number
 ): Promise<boolean> {
+  await ensureComitesSchema();
+
   const sql = excluirId
     ? "SELECT id FROM comites WHERE tenant_id = ? AND empresa_id = ? AND tipo = 'DPO' AND id <> ? LIMIT 1"
     : "SELECT id FROM comites WHERE tenant_id = ? AND empresa_id = ? AND tipo = 'DPO' LIMIT 1";
@@ -114,6 +121,8 @@ export async function listarComitesService(
   tenantId: number,
   filtros: { tipo?: ComiteTipo; empresaId?: number } = {}
 ): Promise<Comite[]> {
+  await ensureComitesSchema();
+
   const conditions: string[] = ['c.tenant_id = ?'];
   const params: Array<string | number> = [tenantId];
 
@@ -153,6 +162,8 @@ export async function obterComitePorIdService(
   id: number,
   tenantId: number
 ): Promise<Comite | null> {
+  await ensureComitesSchema();
+
   const rows = await tenantQuery<Comite>(
     tenantId,
     `
@@ -177,6 +188,8 @@ export async function obterComitePorIdService(
 }
 
 export async function criarComiteService(dados: Comite, tenantId: number): Promise<Comite> {
+  await ensureComitesSchema();
+
   const nome = dados.nome.trim();
   const tipo = dados.tipo ?? 'COMITE';
 
@@ -218,6 +231,8 @@ export async function atualizarComiteService(
   dados: Comite,
   tenantId: number
 ): Promise<Comite | null> {
+  await ensureComitesSchema();
+
   const atual = await obterComitePorIdService(id, tenantId);
   if (!atual) return null;
 
@@ -256,6 +271,8 @@ export async function atualizarComiteService(
 }
 
 export async function deletarComiteService(id: number, tenantId: number): Promise<boolean> {
+  await ensureComitesSchema();
+
   const result = await tenantExecute(
     tenantId,
     'DELETE FROM comites WHERE tenant_id = ? AND id = ?',

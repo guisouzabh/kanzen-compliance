@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { MenuProps } from 'antd';
+import { Tag } from 'antd';
 import {
   ApartmentOutlined,
   AuditOutlined,
@@ -7,6 +8,7 @@ import {
   ClusterOutlined,
   DashboardOutlined,
   FileTextOutlined,
+  MoreOutlined,
   SettingOutlined,
   UserOutlined
 } from '@ant-design/icons';
@@ -17,7 +19,7 @@ type Visibility = 'ALL' | 'GESTOR_ONLY';
 
 interface MenuNode {
   key: string;
-  label: string;
+  label: ReactNode;
   icon?: ReactNode;
   visibility?: Visibility;
   children?: MenuNode[];
@@ -56,8 +58,19 @@ const MENU_TREE: MenuNode[] = [
     icon: <FileTextOutlined />,
     label: 'Dados Pessoais',
     children: [
-      { key: '/lgpd-mapa', icon: <FileTextOutlined />, label: 'Mapa LGPD' },
-      { key: '/inventario-dados', icon: <FileTextOutlined />, label: 'Inventário de Dados' },
+      { key: '/inventario-dados/origens-coletas', icon: <FileTextOutlined />, label: 'Origens e Coletas' },
+      {
+        key: '/inventario-dados/prototipo',
+        icon: <FileTextOutlined />,
+        label: (
+          <span style={{ alignItems: 'center', display: 'inline-flex', gap: 6 }}>
+            <Tag color="blue" style={{ marginInlineEnd: 0 }}>
+              BETA
+            </Tag>
+            Mapeamento de Dados
+          </span>
+        )
+      },
       { key: '/categorias-dados', icon: <FileTextOutlined />, label: 'Categorias de Dados' },
       { key: '/processos', icon: <FileTextOutlined />, label: 'Processos' },
       { key: '/empresa-dados-status', icon: <FileTextOutlined />, label: 'Status LGPD' },
@@ -84,6 +97,18 @@ const MENU_TREE: MenuNode[] = [
     visibility: 'GESTOR_ONLY',
     children: [
       { key: '/usuarios', icon: <UserOutlined />, label: 'Usuários' }
+    ]
+  },
+  {
+    key: 'outros',
+    icon: <MoreOutlined />,
+    label: 'Outros',
+    children: [
+      {
+        key: '/inventario-dados',
+        icon: <FileTextOutlined />,
+        label: <span style={{ color: '#8c8c8c' }}>Inventário de Dados</span>
+      }
     ]
   }
 ];
