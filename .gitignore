@@ -8,3 +8,4 @@ deploy/.env.*
 dist/
 rlk-front/dist/
 landing-front/dist/
+arquivos-s3/
