@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "rlk-front",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "rlk-front", "run", "dev", "--", "--port", "5175"],
+      "port": 5175
+    }
+  ]
+}

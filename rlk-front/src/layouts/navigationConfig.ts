@@ -11,8 +11,8 @@ import {
   CrownOutlined,
   DatabaseOutlined,
   FileTextOutlined,
-  ExperimentOutlined,
-  MoreOutlined,
+  LockOutlined,
+  RocketOutlined,
   SafetyCertificateOutlined,
   SecurityScanOutlined,
   SolutionOutlined,
@@ -35,6 +35,7 @@ export interface NavigationModule {
   label: string;
   icon?: ReactNode;
   roles?: string[];
+  hiddenInMenu?: boolean;
   items: NavigationItem[];
 }
 
@@ -113,23 +114,27 @@ const NAVIGATION_MODULES: NavigationModule[] = [
     key: 'riscos',
     label: 'Riscos',
     icon: createElement(AlertOutlined),
-    items: [{ key: 'riscos-avaliacao', label: 'Avaliação de Risco LGPD', path: '/riscos' }]
+    hiddenInMenu: true,
+    items: [
+      { key: 'riscos-avaliacao', label: 'Avaliação de Risco LGPD', path: '/riscos' },
+      {
+        key: 'riscos-gestao',
+        label: createElement(
+          'span',
+          { style: { alignItems: 'center', display: 'inline-flex', gap: 6 } },
+          createElement(Tag, { color: 'blue', style: { marginInlineEnd: 0 } }, 'BETA'),
+          'Gestão de Riscos'
+        ),
+        path: '/gestaoriscos'
+      }
+    ]
   },
   {
     key: 'gestao-terceiros',
     label: 'Gestão de Terceiros',
     icon: createElement(SolutionOutlined),
     items: [
-      { key: 'terceiros-dashboard', label: 'Dashboard', path: '/gestao-terceiros' },
-      { key: 'terceiros-relacoes', label: 'Relações de Tratamento', path: '/gestao-terceiros/relacoes' },
-      { key: 'terceiros-avaliacoes', label: 'Avaliações', path: '/gestao-terceiros/avaliacoes' },
-      { key: 'terceiros-due-diligence', label: 'Due Diligence', path: '/gestao-terceiros/due-diligence' },
-      { key: 'terceiros-contratos', label: 'Contratos e DPAs', path: '/gestao-terceiros/contratos-dpas' },
-      { key: 'terceiros-transferencia', label: 'Transferência Internacional', path: '/gestao-terceiros/transferencia-internacional' },
-      { key: 'terceiros-suboperadores', label: 'Suboperadores', path: '/gestao-terceiros/suboperadores' },
-      { key: 'terceiros-evidencias', label: 'Evidências', path: '/gestao-terceiros/evidencias' },
-      { key: 'terceiros-monitoramento', label: 'Monitoramento', path: '/gestao-terceiros/monitoramento' },
-      { key: 'terceiros-incidentes', label: 'Incidentes Relacionados', path: '/gestao-terceiros/incidentes-relacionados' }
+      { key: 'terceiros-dashboard', label: 'Gestão de Terceiros', path: '/gestao-terceiros' }
     ]
   },
   {
@@ -146,6 +151,7 @@ const NAVIGATION_MODULES: NavigationModule[] = [
     key: 'auditoria',
     label: 'Auditoria',
     icon: createElement(AuditOutlined),
+    hiddenInMenu: true,
     items: [{ key: 'auditoria-plano', label: 'Plano e Achados', path: '/auditoria' }]
   },
   {
@@ -159,12 +165,13 @@ const NAVIGATION_MODULES: NavigationModule[] = [
   },
   {
     key: 'medidas-protecao',
-    label: 'Medidas de Proteção',
+    label: 'Segurança da Informação',
     icon: createElement(SecurityScanOutlined),
     items: [
       { key: 'medidas-diagnostico', label: 'Diagnostico LGPD', path: '/diagnostico-lgpd' },
       { key: 'medidas-status', label: 'Status LGPD', path: '/empresa-dados-status' },
-      { key: 'medidas-painel', label: 'Maturidade e Sancoes', path: '/painel-maturidade-sancoes' }
+      { key: 'medidas-painel', label: 'Maturidade e Sancoes', path: '/painel-maturidade-sancoes' },
+      { key: 'medidas-incidente-seguranca', label: 'Incidente de Segurança', path: '/prototipos/incidente-seguranca' }
     ]
   },
   {
@@ -174,29 +181,19 @@ const NAVIGATION_MODULES: NavigationModule[] = [
     items: [{ key: 'titular-solicitacoes', label: 'Solicitacoes', path: '/solicitacoes-titular' }]
   },
   {
-    key: 'prototipos',
-    label: 'Protótipos',
-    icon: createElement(ExperimentOutlined),
-    roles: ['ADMIN_MESTRE', 'ADMIN', 'USUARIO', 'GESTOR'],
+    key: 'central-privacidade',
+    label: 'Central de Privacidade',
+    icon: createElement(LockOutlined),
     items: [
-      {
-        key: 'prototipos-central-privacidade',
-        label: 'Central de Privacidade',
-        path: '/prototipos/central-privacidade',
-        roles: ['ADMIN_MESTRE', 'ADMIN', 'USUARIO', 'GESTOR']
-      },
-      {
-        key: 'prototipos-incidente-seguranca',
-        label: 'Incidente de Segurança',
-        path: '/prototipos/incidente-seguranca',
-        roles: ['ADMIN_MESTRE', 'ADMIN', 'USUARIO', 'GESTOR']
-      },
-      {
-        key: 'prototipo-onboarding',
-        label: 'Onboarding LGPD',
-        path: '/prototipo/onboarding',
-        roles: ['ADMIN_MESTRE', 'ADMIN', 'USUARIO', 'GESTOR']
-      }
+      { key: 'central-privacidade-portal', label: 'Central de Privacidade', path: '/prototipos/central-privacidade' }
+    ]
+  },
+  {
+    key: 'onboarding-lgpd',
+    label: 'Onboarding LGPD',
+    icon: createElement(RocketOutlined),
+    items: [
+      { key: 'onboarding-lgpd-inicio', label: 'Onboarding LGPD', path: '/prototipo/onboarding' }
     ]
   },
   {
@@ -225,18 +222,6 @@ const NAVIGATION_MODULES: NavigationModule[] = [
       }
     ]
   },
-  {
-    key: 'outros',
-    label: 'Outros',
-    icon: createElement(MoreOutlined),
-    items: [
-      {
-        key: 'outros-inventario-dados',
-        label: createElement('span', { style: { color: '#8c8c8c' } }, 'Inventario de Dados'),
-        path: '/inventario-dados'
-      }
-    ]
-  }
 ];
 
 function isRoleAllowed(allowedRoles: string[] | undefined, role: string | null): boolean {
@@ -288,12 +273,14 @@ export function getDefaultModulePath(module: NavigationModule | null): string | 
 }
 
 export function buildTopLevelMenuItems(modules: NavigationModule[]): MenuItem[] {
-  return modules.map((module) => ({
-    key: module.key,
-    label: module.label,
-    icon: module.icon,
-    title: module.label
-  }));
+  return modules
+    .filter((module) => !module.hiddenInMenu)
+    .map((module) => ({
+      key: module.key,
+      label: module.label,
+      icon: module.icon,
+      title: module.label
+    }));
 }
 
 export function buildSecondLevelMenuItems(module: NavigationModule | null): MenuItem[] {
@@ -307,11 +294,13 @@ export function buildSecondLevelMenuItems(module: NavigationModule | null): Menu
 }
 
 export function buildMobileMenuItems(modules: NavigationModule[]): MenuItem[] {
-  return modules.map((module) => ({
-    key: module.key,
-    label: module.label,
-    children: module.items
-      .filter((item) => !item.hiddenInMenu)
-      .map((item) => ({ key: item.path, label: item.label }))
-  }));
+  return modules
+    .filter((module) => !module.hiddenInMenu)
+    .map((module) => ({
+      key: module.key,
+      label: module.label,
+      children: module.items
+        .filter((item) => !item.hiddenInMenu)
+        .map((item) => ({ key: item.path, label: item.label }))
+    }));
 }

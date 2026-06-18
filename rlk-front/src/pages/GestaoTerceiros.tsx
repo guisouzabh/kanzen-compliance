@@ -2,14 +2,18 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Alert, App, Button, Card, Checkbox, Col, Drawer, Input,
   Layout, Modal, Progress, Radio, Row, Select, Space,
-  Statistic, Steps, Table, Tag, Tooltip, Typography,
+  Statistic, Steps, Table, Tabs, Tag, Tooltip, Typography,
 } from 'antd';
 import type { TableProps } from 'antd';
 import {
   ApartmentOutlined, AuditOutlined, ExclamationCircleOutlined,
-  FileProtectOutlined, GlobalOutlined, PlusOutlined,
-  SafetyCertificateOutlined, WarningOutlined,
+  FileProtectOutlined, GlobalOutlined, LinkOutlined, PlusOutlined,
+  SafetyCertificateOutlined, ShareAltOutlined, WarningOutlined,
 } from '@ant-design/icons';
+import { CATALOGO_PADRAO } from '../../prototipo/inventario/mocks/catalogoCategorias';
+import { COMPARTILHAMENTOS_MOCK } from '../../prototipo/inventario/mocks/compartilhamentos';
+import { DADOS_TRATADOS_MOCK } from '../../prototipo/inventario/mocks/dadosTratados';
+import { PROCESSOS_MOCK } from '../../prototipo/inventario/mocks/processos';
 
 const { Title, Text } = Typography;
 const { TextArea } = Input;
@@ -47,6 +51,13 @@ interface Parecer {
   comentario: string;
 }
 
+interface Evidencia {
+  id: string;
+  titulo: string;
+  comentario: string;
+  usuario: string;
+}
+
 interface Auditoria {
   id: number;
   terceiro_id: number;
@@ -70,6 +81,8 @@ interface Auditoria {
   score_lgpd?: number;
   pareceres: Parecer[];
   respostas: Partial<Record<number, RespostaLgpd>>;
+  evidencias: Evidencia[];
+  instrucoes: string;
 }
 
 // ─── Seed data ─────────────────────────────────────────────────────────────
@@ -122,6 +135,11 @@ const AUDITORIAS_SEED: Auditoria[] = [
       { area: 'JURIDICO',     status: 'APROVADO',  comentario: '' },
     ],
     respostas: { 1: 'N', 2: 'S', 3: 'S', 4: 'S', 5: 'S', 6: 'S', 7: 'S', 8: 'S', 9: 'S', 10: 'N', 11: 'S' },
+    evidencias: [
+      { id: 'ev-1', titulo: 'DPA Microsoft 365', comentario: 'Contrato de processamento de dados assinado', usuario: 'admin@empresa.com' },
+      { id: 'ev-2', titulo: 'ISO 27001 Certificate', comentario: 'Certificado vigente até 2025-12', usuario: 'ti@empresa.com' },
+    ],
+    instrucoes: 'Preencha o questionário com base nos serviços Microsoft 365 utilizados pela organização. Em caso de dúvida sobre uma pergunta, selecione N/A e adicione comentário na seção de observações.',
   },
   {
     id: 2, terceiro_id: 1, titulo: 'Azure – Infraestrutura Cloud', referencia: 'CONT-2024-002',
@@ -138,6 +156,8 @@ const AUDITORIAS_SEED: Auditoria[] = [
       { area: 'JURIDICO',     status: 'PENDENTE', comentario: '' },
     ],
     respostas: {},
+    evidencias: [],
+    instrucoes: '',
   },
   {
     id: 3, terceiro_id: 1, titulo: 'GitHub Copilot – Dev', referencia: '',
@@ -150,6 +170,8 @@ const AUDITORIAS_SEED: Auditoria[] = [
     risco: 'BAIXO', status: 'RASCUNHO', score_lgpd: undefined,
     pareceres: PARECERES_INICIAIS.map(p => ({ ...p })),
     respostas: {},
+    evidencias: [],
+    instrucoes: '',
   },
   {
     id: 4, terceiro_id: 2, titulo: 'EC2 – Backend', referencia: 'CONT-2023-011',
@@ -166,6 +188,8 @@ const AUDITORIAS_SEED: Auditoria[] = [
       { area: 'JURIDICO',     status: 'APROVADO', comentario: '' },
     ],
     respostas: {},
+    evidencias: [],
+    instrucoes: '',
   },
   {
     id: 5, terceiro_id: 2, titulo: 'S3 – Armazenamento de Documentos', referencia: 'CONT-2023-012',
@@ -178,6 +202,8 @@ const AUDITORIAS_SEED: Auditoria[] = [
     risco: 'ALTO', status: 'EM_ANALISE', score_lgpd: undefined,
     pareceres: PARECERES_INICIAIS.map(p => ({ ...p })),
     respostas: {},
+    evidencias: [],
+    instrucoes: '',
   },
   {
     id: 6, terceiro_id: 3, titulo: 'Processamento Biométrico – RH', referencia: 'CONT-2025-001',
@@ -194,8 +220,16 @@ const AUDITORIAS_SEED: Auditoria[] = [
       { area: 'JURIDICO',     status: 'REPROVADO', comentario: 'Falta cláusula de notificação de incidente' },
     ],
     respostas: {},
+    evidencias: [],
+    instrucoes: '',
   },
 ];
+
+const TERCEIRO_MOCK_ID_MAP: Record<number, string> = {
+  1: 'terceiro-microsoft',
+  2: 'terceiro-aws',
+  3: 'terceiro-bioid',
+};
 
 // ─── Helpers / Configs ─────────────────────────────────────────────────────
 
@@ -248,7 +282,7 @@ const MINUTA_RISCO: Record<RiscoNivel, string> = {
   ALTO:   'Cláusula robusta + DPA específico',
 };
 
-const STEP_TITLES = ['Identificação', 'Contrato', 'Cláusulas', 'Risco ANPD', 'Questionário LGPD', 'Pareceres'];
+const STEP_TITLES = ['Identificação', 'Contrato', 'Cláusulas', 'Risco ANPD', 'Questionário LGPD', 'Evidências', 'Pareceres'];
 
 // ─── AuditoriaModal ────────────────────────────────────────────────────────
 
@@ -267,6 +301,8 @@ function emptyModalData(): ModalData {
     status: 'RASCUNHO',
     pareceres: PARECERES_INICIAIS.map(p => ({ ...p })),
     respostas: {},
+    evidencias: [],
+    instrucoes: '',
   };
 }
 
@@ -281,10 +317,13 @@ interface AuditoriaModalProps {
 function AuditoriaModal({ open, terceiro, editing, onSave, onCancel }: AuditoriaModalProps) {
   const [step, setStep] = useState(0);
   const [d, setD] = useState<ModalData>(emptyModalData);
+  const [modalTab, setModalTab] = useState<'avaliacao' | 'fornecedor'>('avaliacao');
+  const [novaEvidencia, setNovaEvidencia] = useState({ titulo: '', comentario: '', usuario: 'admin@empresa.com' });
 
   useEffect(() => {
     if (!open) return;
     setStep(0);
+    setModalTab('avaliacao');
     if (editing) {
       const { id: _id, terceiro_id: _tid, risco: _r, ...rest } = editing;
       setD({ ...rest, flags: { ...editing.flags }, pareceres: editing.pareceres.map(p => ({ ...p })), respostas: { ...editing.respostas } });
@@ -298,6 +337,17 @@ function AuditoriaModal({ open, terceiro, editing, onSave, onCancel }: Auditoria
   const setResposta = (id: number, v: RespostaLgpd) => setD(prev => ({ ...prev, respostas: { ...prev.respostas, [id]: v } }));
   const setParecer = (area: string, field: 'status' | 'comentario', v: string) =>
     setD(prev => ({ ...prev, pareceres: prev.pareceres.map(p => p.area === area ? { ...p, [field]: v } : p) }));
+
+  const addEvidencia = () => {
+    if (!novaEvidencia.titulo.trim()) return;
+    setD(prev => ({
+      ...prev,
+      evidencias: [...prev.evidencias, { id: `ev-${Date.now()}`, ...novaEvidencia }],
+    }));
+    setNovaEvidencia(p => ({ ...p, titulo: '', comentario: '' }));
+  };
+  const removeEvidencia = (id: string) =>
+    setD(prev => ({ ...prev, evidencias: prev.evidencias.filter(e => e.id !== id) }));
 
   const risco = calcularRisco(d.flags);
   const riscoCfg = RISCO_CFG[risco];
@@ -343,6 +393,16 @@ function AuditoriaModal({ open, terceiro, editing, onSave, onCancel }: Auditoria
             <Text strong>Status</Text>
             <Select style={{ width: '100%', marginTop: 4 }} value={d.status} onChange={v => set('status', v)}
               options={Object.entries(STATUS_CFG).map(([k, v]) => ({ value: k, label: v.label }))} />
+          </div>
+          <div>
+            <Text strong>Instruções para o fornecedor</Text>
+            <TextArea
+              style={{ marginTop: 4 }}
+              rows={3}
+              placeholder="Explique ao fornecedor como preencher este questionário. Estas instruções aparecem na versão enviada ao fornecedor."
+              value={d.instrucoes}
+              onChange={e => set('instrucoes', e.target.value)}
+            />
           </div>
         </Space>
       );
@@ -469,6 +529,78 @@ function AuditoriaModal({ open, terceiro, editing, onSave, onCancel }: Auditoria
       );
 
       case 5: return (
+        <Space direction="vertical" style={{ width: '100%' }} size={16}>
+          <Text type="secondary">
+            Adicione registros, prints, certificados ou documentos que fundamentam as informações desta avaliação.
+          </Text>
+          <Card size="small" title="Nova evidência">
+            <Space direction="vertical" style={{ width: '100%' }} size={10}>
+              <div>
+                <Text strong>Título *</Text>
+                <Input
+                  style={{ marginTop: 4 }}
+                  placeholder="Ex.: Certificado ISO 27001, Print do painel de controle"
+                  value={novaEvidencia.titulo}
+                  onChange={e => setNovaEvidencia(p => ({ ...p, titulo: e.target.value }))}
+                />
+              </div>
+              <div>
+                <Text strong>Comentário</Text>
+                <TextArea
+                  style={{ marginTop: 4 }}
+                  rows={2}
+                  placeholder="Contexto ou observação sobre a evidência"
+                  value={novaEvidencia.comentario}
+                  onChange={e => setNovaEvidencia(p => ({ ...p, comentario: e.target.value }))}
+                />
+              </div>
+              <div>
+                <Text strong>Usuário responsável</Text>
+                <Input
+                  style={{ marginTop: 4 }}
+                  value={novaEvidencia.usuario}
+                  onChange={e => setNovaEvidencia(p => ({ ...p, usuario: e.target.value }))}
+                />
+              </div>
+              <Button
+                type="dashed"
+                icon={<PlusOutlined />}
+                onClick={addEvidencia}
+                disabled={!novaEvidencia.titulo.trim()}
+              >
+                Adicionar evidência
+              </Button>
+            </Space>
+          </Card>
+          {d.evidencias.length === 0 ? (
+            <Text type="secondary">Nenhuma evidência adicionada ainda.</Text>
+          ) : (
+            <Space direction="vertical" size={8} style={{ width: '100%' }}>
+              {d.evidencias.map(ev => (
+                <Card
+                  key={ev.id}
+                  size="small"
+                  title={ev.titulo}
+                  extra={
+                    <Button type="text" danger size="small" onClick={() => removeEvidencia(ev.id)}>
+                      Remover
+                    </Button>
+                  }
+                >
+                  <Space direction="vertical" size={4}>
+                    {ev.comentario && <Text>{ev.comentario}</Text>}
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                      Adicionado por: <Text strong>{ev.usuario}</Text>
+                    </Text>
+                  </Space>
+                </Card>
+              ))}
+            </Space>
+          )}
+        </Space>
+      );
+
+      case 6: return (
         <Space direction="vertical" style={{ width: '100%' }} size={12}>
           <Text type="secondary">
             O parecer do DPO é obrigatório quando há troca de dados pessoais. Risco Alto exige aprovação da Diretoria.
@@ -498,6 +630,68 @@ function AuditoriaModal({ open, terceiro, editing, onSave, onCancel }: Auditoria
     }
   };
 
+  const renderFornecedorView = () => (
+    <Space direction="vertical" size={16} style={{ width: '100%' }}>
+      <Card size="small" style={{ background: '#f6f8fa' }}>
+        <Space direction="vertical" size={4}>
+          <Text strong style={{ fontSize: 15 }}>{d.titulo || 'Avaliação sem título'}</Text>
+          {d.referencia && <Text type="secondary">Ref.: {d.referencia}</Text>}
+          {terceiro && (
+            <Text type="secondary">
+              Fornecedor: <Text strong>{terceiro.nome_fantasia ?? terceiro.razao_social}</Text>
+            </Text>
+          )}
+        </Space>
+      </Card>
+
+      {d.instrucoes ? (
+        <Alert type="info" showIcon message="Instruções de preenchimento" description={d.instrucoes} />
+      ) : (
+        <Alert
+          type="warning"
+          showIcon
+          message="Sem instruções definidas"
+          description="Defina as instruções no passo Identificação (aba Avaliação) para que apareçam aqui."
+        />
+      )}
+
+      <Card title="Questionário LGPD" size="small">
+        <Space direction="vertical" size={8} style={{ width: '100%' }}>
+          {LGPD_PERGUNTAS.map(p => (
+            <Card key={p.id} size="small" style={{ background: '#fafafa' }}>
+              <Space direction="vertical" size={6} style={{ width: '100%' }}>
+                <Text>{p.id}. {p.texto}</Text>
+                <Radio.Group value={d.respostas[p.id]} size="small" disabled>
+                  <Radio.Button value="S">Sim</Radio.Button>
+                  <Radio.Button value="N">Não</Radio.Button>
+                  <Radio.Button value="NA">N/A</Radio.Button>
+                </Radio.Group>
+              </Space>
+            </Card>
+          ))}
+        </Space>
+      </Card>
+
+      <Card title={`Evidências (${d.evidencias.length})`} size="small">
+        {d.evidencias.length === 0 ? (
+          <Text type="secondary">Nenhuma evidência cadastrada. Adicione na aba Avaliação → Evidências.</Text>
+        ) : (
+          <Space direction="vertical" size={8} style={{ width: '100%' }}>
+            {d.evidencias.map(ev => (
+              <Card key={ev.id} size="small" title={ev.titulo} style={{ background: '#fafafa' }}>
+                {ev.comentario && <Text>{ev.comentario}</Text>}
+                <br />
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  Adicionado por: <Text strong>{ev.usuario}</Text>
+                </Text>
+              </Card>
+            ))}
+          </Space>
+        )}
+      </Card>
+    </Space>
+  );
+
   return (
     <Modal
       open={open}
@@ -508,35 +702,141 @@ function AuditoriaModal({ open, terceiro, editing, onSave, onCancel }: Auditoria
           {terceiro && <Text type="secondary">— {terceiro.nome_fantasia ?? terceiro.razao_social}</Text>}
         </Space>
       }
-      width={780}
+      width={860}
       onCancel={onCancel}
       destroyOnClose
       footer={
-        <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-          <Button onClick={() => setStep(s => Math.max(0, s - 1))} disabled={step === 0}>
-            Anterior
-          </Button>
-          <Space>
-            <Button onClick={onCancel}>Cancelar</Button>
-            {step < STEP_TITLES.length - 1
-              ? <Button type="primary" onClick={() => setStep(s => s + 1)}>Próximo</Button>
-              : <Button type="primary" onClick={() => onSave({ ...d, risco })}>Salvar</Button>
-            }
+        modalTab === 'fornecedor' ? (
+          <Button onClick={onCancel}>Fechar</Button>
+        ) : (
+          <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+            <Button onClick={() => setStep(s => Math.max(0, s - 1))} disabled={step === 0}>
+              Anterior
+            </Button>
+            <Space>
+              <Button onClick={onCancel}>Cancelar</Button>
+              {step < STEP_TITLES.length - 1
+                ? <Button type="primary" onClick={() => setStep(s => s + 1)}>Próximo</Button>
+                : <Button type="primary" onClick={() => onSave({ ...d, risco })}>Salvar</Button>
+              }
+            </Space>
           </Space>
-        </Space>
+        )
       }
     >
-      <Steps
-        current={step}
-        size="small"
-        onChange={setStep}
-        items={STEP_TITLES.map(t => ({ title: t }))}
-        style={{ marginBottom: 24 }}
-      />
-      <div style={{ minHeight: 340, overflowY: 'auto', maxHeight: 480 }}>
-        {renderStep()}
-      </div>
+      <Tabs activeKey={modalTab} onChange={k => setModalTab(k as 'avaliacao' | 'fornecedor')}>
+        <Tabs.TabPane tab="Avaliação" key="avaliacao">
+          <Steps
+            current={step}
+            size="small"
+            onChange={setStep}
+            items={STEP_TITLES.map(t => ({ title: t }))}
+            style={{ marginBottom: 24 }}
+          />
+          <div style={{ minHeight: 340, overflowY: 'auto', maxHeight: 460 }}>
+            {renderStep()}
+          </div>
+        </Tabs.TabPane>
+        <Tabs.TabPane tab="Versão para Fornecedor" key="fornecedor">
+          <div style={{ maxHeight: 560, overflowY: 'auto', paddingRight: 4 }}>
+            {renderFornecedorView()}
+          </div>
+        </Tabs.TabPane>
+      </Tabs>
     </Modal>
+  );
+}
+
+// ─── DrawerCompartilhamentoInventario ─────────────────────────────────────
+
+interface DrawerCompartilhamentoProps {
+  open: boolean;
+  terceiro: Terceiro | null;
+  onClose: () => void;
+}
+
+function DrawerCompartilhamentoInventario({ open, terceiro, onClose }: DrawerCompartilhamentoProps) {
+  const mockTerceiroId = terceiro ? TERCEIRO_MOCK_ID_MAP[terceiro.id] : null;
+
+  const processosCompartilhados = mockTerceiroId == null ? [] : PROCESSOS_MOCK.flatMap(processo => {
+    const comp = COMPARTILHAMENTOS_MOCK[processo.id] ?? {};
+    const dadosIds = Object.entries(comp)
+      .filter(([, ids]) => ids.includes(mockTerceiroId as string))
+      .map(([dadoId]) => dadoId);
+    if (!dadosIds.length) return [];
+    const dados = (DADOS_TRATADOS_MOCK[processo.id] ?? []).filter(d => dadosIds.includes(d.id));
+    return [{ processo, dados }];
+  });
+
+  return (
+    <Drawer
+      title={
+        <Space>
+          <ShareAltOutlined />
+          Compartilhamento de dados
+          {terceiro && (
+            <Tag color="blue" style={{ marginLeft: 4 }}>
+              {terceiro.nome_fantasia ?? terceiro.razao_social}
+            </Tag>
+          )}
+        </Space>
+      }
+      open={open}
+      onClose={onClose}
+      width={560}
+      destroyOnClose
+    >
+      {terceiro && processosCompartilhados.length === 0 && (
+        <Text type="secondary">
+          Este terceiro não participa de nenhum compartilhamento registrado no inventário de dados.
+        </Text>
+      )}
+      {processosCompartilhados.length > 0 && (
+        <Space direction="vertical" size={12} style={{ width: '100%' }}>
+          <Text type="secondary">
+            {processosCompartilhados.length} processo{processosCompartilhados.length !== 1 ? 's' : ''} com dados compartilhados com este terceiro.
+          </Text>
+          {processosCompartilhados.map(({ processo, dados }) => (
+            <Card
+              key={processo.id}
+              size="small"
+              title={
+                <Space size={4}>
+                  <Tag style={{ marginRight: 0, fontWeight: 600 }}>{processo.id}</Tag>
+                  <Text strong style={{ fontSize: 13 }}>{processo.nome}</Text>
+                </Space>
+              }
+              extra={
+                <Tooltip title="Em breve">
+                  <Button size="small" disabled icon={<LinkOutlined />}>
+                    Ver no inventário
+                  </Button>
+                </Tooltip>
+              }
+            >
+              <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  {processo.area} · {processo.responsavel}
+                </Text>
+                <Space direction="vertical" size={4} style={{ width: '100%' }}>
+                  {dados.map(dado => {
+                    const categoria = CATALOGO_PADRAO.find(c => c.id === dado.categoriaId);
+                    return (
+                      <Space key={dado.id} size={4} wrap>
+                        <Tag>{dado.dadoEspecifico}</Tag>
+                        {categoria && <Tag color="geekblue">{categoria.nome}</Tag>}
+                        {dado.sensivel && <Tag color="volcano">Sensível</Tag>}
+                        {dado.menor && <Tag color="cyan">Menor</Tag>}
+                      </Space>
+                    );
+                  })}
+                </Space>
+              </Space>
+            </Card>
+          ))}
+        </Space>
+      )}
+    </Drawer>
   );
 }
 
@@ -554,6 +854,9 @@ export default function GestaoTerceiros() {
   const [modalOpen, setModalOpen]             = useState(false);
   const [modalTerceiro, setModalTerceiro]     = useState<Terceiro | null>(null);
   const [editingAuditoria, setEditingAuditoria] = useState<Auditoria | null>(null);
+
+  const [compartilhamentoOpen, setCompartilhamentoOpen]         = useState(false);
+  const [compartilhamentoTerceiro, setCompartilhamentoTerceiro] = useState<Terceiro | null>(null);
 
   const metrics = useMemo(() => ({
     altoRisco:         auditorias.filter(a => a.risco === 'ALTO').length,
@@ -693,11 +996,18 @@ export default function GestaoTerceiros() {
       },
     },
     {
-      width: 140,
+      width: 200,
       render: (_, t) => (
         <Space size={4}>
           <Button size="small" type="primary" icon={<PlusOutlined />} onClick={() => openNova(t)}>Avaliar</Button>
           <Button size="small" onClick={() => { setEditingTerceiro(t); setTerceiroForm({ ...t }); setDrawerOpen(true); }}>Editar</Button>
+          <Tooltip title="Ver compartilhamentos no inventário">
+            <Button
+              size="small"
+              icon={<ShareAltOutlined />}
+              onClick={() => { setCompartilhamentoTerceiro(t); setCompartilhamentoOpen(true); }}
+            />
+          </Tooltip>
         </Space>
       ),
     },
@@ -813,6 +1123,12 @@ export default function GestaoTerceiros() {
         editing={editingAuditoria}
         onSave={handleSaveAuditoria}
         onCancel={() => setModalOpen(false)}
+      />
+
+      <DrawerCompartilhamentoInventario
+        open={compartilhamentoOpen}
+        terceiro={compartilhamentoTerceiro}
+        onClose={() => setCompartilhamentoOpen(false)}
       />
     </Content>
   );

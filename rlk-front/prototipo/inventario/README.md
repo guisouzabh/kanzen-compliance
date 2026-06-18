@@ -27,7 +27,7 @@ A rota é carregada por lazy loading a partir de `src/main.tsx` e renderiza um s
 - Busca por nome, ID, responsável e área.
 - Métricas de processos, áreas, revisões em andamento e dados mapeados.
 - Drawer lateral com 92% da largura, cabeçalho fixo e 8 seções.
-- Seções implementadas: “Informações Gerais” e “Dados Tratados”.
+- Seções implementadas: “Informações Gerais” e “Dados Tratados”, com aba adicional de compartilhamento por terceiros.
 - Tabela editável inline de dados tratados.
 - Seleção de origem cadastrada a partir do cadastro auxiliar, sem cadastrar origem dentro do processo.
 - Métricas em tempo real para total de dados, categorias distintas, sensíveis e menores.
@@ -40,7 +40,6 @@ A rota é carregada por lazy loading a partir de `src/main.tsx` e renderiza um s
 
 As seções abaixo exibem placeholder consistente e serão implementadas em próximas iterações:
 
-- Compartilhamento
 - Armazenamento
 - Retenção
 - Segurança

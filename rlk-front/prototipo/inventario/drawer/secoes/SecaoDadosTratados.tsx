@@ -13,6 +13,7 @@ import {
   Space,
   Table,
   Tag,
+  Tabs,
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -22,13 +23,15 @@ import {
   DatabaseOutlined,
   DeleteOutlined,
   PlusOutlined,
+  ShareAltOutlined,
   SafetyCertificateOutlined,
   TeamOutlined,
   TagsOutlined,
 } from '@ant-design/icons';
 import { MetricCard } from '../../components/MetricCard';
+import { SecaoCompartilhamentoDados } from './SecaoCompartilhamentoDados';
 import { colors, labelStyle } from '../../theme/tokens';
-import type { CategoriaDado, DadoTratado, OrigemColeta } from '../../types';
+import type { CategoriaDado, CompartilhamentoPorDado, DadoTratado, OrigemColeta, TerceiroSistema } from '../../types';
 
 const { Paragraph, Text, Title } = Typography;
 
@@ -41,11 +44,14 @@ type CategoriaOption = {
 
 interface SecaoDadosTratadosProps {
   catalogo: CategoriaDado[];
+  compartilhamento: CompartilhamentoPorDado;
   dados: DadoTratado[];
   onCatalogoChange: (catalogo: CategoriaDado[]) => void;
+  onCompartilhamentoChange: (compartilhamento: CompartilhamentoPorDado) => void;
   onDadosChange: (dados: DadoTratado[]) => void;
   origensColeta: OrigemColeta[];
   somenteLeitura: boolean;
+  terceiros: TerceiroSistema[];
 }
 
 function createEmptyDado(): DadoTratado {
@@ -83,11 +89,14 @@ function renderCategoriaLabel(categoria: CategoriaDado) {
 
 export function SecaoDadosTratados({
   catalogo,
+  compartilhamento,
   dados,
   onCatalogoChange,
+  onCompartilhamentoChange,
   onDadosChange,
   origensColeta,
   somenteLeitura,
+  terceiros,
 }: SecaoDadosTratadosProps) {
   const [novaCategoria, setNovaCategoria] = useState('');
 
@@ -266,116 +275,150 @@ export function SecaoDadosTratados({
   ];
 
   return (
-    <div>
-      <Title level={4} style={{ color: colors.textPrimary, fontWeight: 600, marginTop: 0 }}>
-        Dados Tratados
-      </Title>
-      {somenteLeitura ? (
-        <Alert
-          banner
-          message="Versão publicada em modo somente leitura. Crie uma revisão para alterar dados tratados."
-          showIcon
-          style={{ marginBottom: 16 }}
-          type="info"
-        />
-      ) : null}
-      <Row gutter={12} style={{ marginBottom: 16 }}>
-        <Col span={6}>
-          <MetricCard icon={<DatabaseOutlined />} label="Total de dados" value={metrics.total} />
-        </Col>
-        <Col span={6}>
-          <MetricCard icon={<TagsOutlined />} label="Categorias distintas" value={metrics.categorias} />
-        </Col>
-        <Col span={6}>
-          <MetricCard
-            icon={<SafetyCertificateOutlined />}
-            label="Dados sensíveis"
-            tone={metrics.sensiveis > 0 ? 'danger' : 'default'}
-            value={metrics.sensiveis}
-          />
-        </Col>
-        <Col span={6}>
-          <MetricCard
-            icon={<TeamOutlined />}
-            label="Dados de menores"
-            tone={metrics.menores > 0 ? 'danger' : 'default'}
-            value={metrics.menores}
-          />
-        </Col>
-      </Row>
+    <Tabs
+      defaultActiveKey="dados-tratados"
+      items={[
+        {
+          key: 'dados-tratados',
+          label: 'Dados Tratados',
+          children: (
+            <div>
+              <Title level={4} style={{ color: colors.textPrimary, fontWeight: 600, marginTop: 0 }}>
+                Dados Tratados
+              </Title>
+              {somenteLeitura ? (
+                <Alert
+                  banner
+                  message="Versão publicada em modo somente leitura. Crie uma revisão para alterar dados tratados."
+                  showIcon
+                  style={{ marginBottom: 16 }}
+                  type="info"
+                />
+              ) : null}
+              <Row gutter={12} style={{ marginBottom: 16 }}>
+                <Col span={6}>
+                  <MetricCard icon={<DatabaseOutlined />} label="Total de dados" value={metrics.total} />
+                </Col>
+                <Col span={6}>
+                  <MetricCard icon={<TagsOutlined />} label="Categorias distintas" value={metrics.categorias} />
+                </Col>
+                <Col span={6}>
+                  <MetricCard
+                    icon={<SafetyCertificateOutlined />}
+                    label="Dados sensíveis"
+                    tone={metrics.sensiveis > 0 ? 'danger' : 'default'}
+                    value={metrics.sensiveis}
+                  />
+                </Col>
+                <Col span={6}>
+                  <MetricCard
+                    icon={<TeamOutlined />}
+                    label="Dados de menores"
+                    tone={metrics.menores > 0 ? 'danger' : 'default'}
+                    value={metrics.menores}
+                  />
+                </Col>
+              </Row>
 
-      {metrics.sensiveis > 0 || metrics.menores > 0 ? (
-        <Alert
-          banner
-          message="Este processo trata dados com proteção especial pela LGPD. Será necessário documentar base legal específica e medidas de segurança adicionais nas próximas seções."
-          showIcon
-          style={{
-            background: colors.alertBg,
-            border: `1px solid ${colors.alertBorder}`,
-            color: colors.alertFg,
-            marginBottom: 16,
-          }}
-          type="error"
-        />
-      ) : null}
+              {metrics.sensiveis > 0 || metrics.menores > 0 ? (
+                <Alert
+                  banner
+                  message="Este processo trata dados com proteção especial pela LGPD. Será necessário documentar base legal específica e medidas de segurança adicionais nas próximas seções."
+                  showIcon
+                  style={{
+                    background: colors.alertBg,
+                    border: `1px solid ${colors.alertBorder}`,
+                    color: colors.alertFg,
+                    marginBottom: 16,
+                  }}
+                  type="error"
+                />
+              ) : null}
 
-      {dados.length === 0 ? (
-        <Card
-          style={{
-            background: colors.surface,
-            border: `1px dashed ${colors.border}`,
-            borderRadius: 8,
-            marginBottom: 16,
-            textAlign: 'center',
-          }}
-        >
-          <Empty
-            image={<BankOutlined style={{ color: colors.textMuted, fontSize: 40 }} />}
-            description={
-              <Space direction="vertical" size={10}>
-                <Text style={{ color: colors.textPrimary, fontWeight: 600 }}>Nenhum dado registrado ainda</Text>
-                {!somenteLeitura ? (
-                  <Button icon={<PlusOutlined />} onClick={addDado} type="primary">
-                    Adicionar primeiro dado
-                  </Button>
-                ) : null}
-              </Space>
-            }
-          />
-        </Card>
-      ) : (
-        <Card bodyStyle={{ padding: 0 }} style={{ borderColor: colors.border, borderRadius: 8, marginBottom: 16 }}>
-          <Table
-            columns={columns}
-            dataSource={dados}
-            footer={
-              somenteLeitura
-                ? undefined
-                : () => (
-                    <Button block icon={<PlusOutlined />} onClick={addDado} style={{ borderStyle: 'dashed' }}>
-                      Adicionar dado
-                    </Button>
-                  )
-            }
-            pagination={false}
-            rowKey="id"
-            size="middle"
-          />
-        </Card>
-      )}
+              {dados.length === 0 ? (
+                <Card
+                  style={{
+                    background: colors.surface,
+                    border: `1px dashed ${colors.border}`,
+                    borderRadius: 8,
+                    marginBottom: 16,
+                    textAlign: 'center',
+                  }}
+                >
+                  <Empty
+                    image={<BankOutlined style={{ color: colors.textMuted, fontSize: 40 }} />}
+                    description={
+                      <Space direction="vertical" size={10}>
+                        <Text style={{ color: colors.textPrimary, fontWeight: 600 }}>Nenhum dado registrado ainda</Text>
+                        {!somenteLeitura ? (
+                          <Button icon={<PlusOutlined />} onClick={addDado} type="primary">
+                            Adicionar primeiro dado
+                          </Button>
+                        ) : null}
+                      </Space>
+                    }
+                  />
+                </Card>
+              ) : (
+                <Card
+                  bodyStyle={{ padding: 0 }}
+                  style={{ borderColor: colors.border, borderRadius: 8, marginBottom: 16 }}
+                >
+                  <Table
+                    columns={columns}
+                    dataSource={dados}
+                    footer={
+                      somenteLeitura
+                        ? undefined
+                        : () => (
+                            <Button block icon={<PlusOutlined />} onClick={addDado} style={{ borderStyle: 'dashed' }}>
+                              Adicionar dado
+                            </Button>
+                          )
+                    }
+                    pagination={false}
+                    rowKey="id"
+                    size="middle"
+                  />
+                </Card>
+              )}
 
-      <Card
-        style={{
-          background: colors.surfaceMuted,
-          border: `1px solid ${colors.borderSoft}`,
-          borderRadius: 8,
-        }}
-      >
-        <Paragraph style={{ color: colors.textSecondary, margin: 0 }}>
-          O catálogo contém <Tag>{padraoCount}</Tag> categorias padrão da Vanttagem e <Tag>{customCount}</Tag>{' '}
-          criadas pela sua empresa. As origens exibidas nesta tabela vêm do cadastro auxiliar de Origens e Coletas.
-        </Paragraph>
-      </Card>
-    </div>
+              <Card
+                style={{
+                  background: colors.surfaceMuted,
+                  border: `1px solid ${colors.borderSoft}`,
+                  borderRadius: 8,
+                }}
+              >
+                <Paragraph style={{ color: colors.textSecondary, margin: 0 }}>
+                  O catálogo contém <Tag>{padraoCount}</Tag> categorias padrão da Vanttagem e <Tag>{customCount}</Tag>{' '}
+                  criadas pela sua empresa. As origens exibidas nesta tabela vêm do cadastro auxiliar de Origens e
+                  Coletas.
+                </Paragraph>
+              </Card>
+            </div>
+          ),
+        },
+        {
+          key: 'compartilhamento',
+          label: (
+            <Space size={6}>
+              <ShareAltOutlined />
+              <span>Compartilhamento</span>
+            </Space>
+          ),
+          children: (
+            <SecaoCompartilhamentoDados
+              catalogo={catalogo}
+              compartilhamento={compartilhamento}
+              dados={dados}
+              onCompartilhamentoChange={onCompartilhamentoChange}
+              somenteLeitura={somenteLeitura}
+              terceiros={terceiros}
+            />
+          ),
+        },
+      ]}
+    />
   );
 }

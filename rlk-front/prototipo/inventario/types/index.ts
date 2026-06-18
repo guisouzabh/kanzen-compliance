@@ -57,6 +57,19 @@ export interface DadosPorProcesso {
   [processoId: string]: DadoTratado[];
 }
 
+export interface TerceiroSistema {
+  id: string;
+  nome: string;
+}
+
+export interface CompartilhamentoPorDado {
+  [dadoId: string]: string[];
+}
+
+export interface CompartilhamentosPorProcesso {
+  [processoId: string]: CompartilhamentoPorDado;
+}
+
 export interface SecaoConfig {
   id: SecaoInventario;
   label: string;

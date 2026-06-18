@@ -1,31 +1,44 @@
 import { Drawer, Space, Typography } from 'antd';
 import { StatusIndicator } from '../components/StatusIndicator';
 import { colors, monoFont } from '../theme/tokens';
-import type { CategoriaDado, DadoTratado, OrigemColeta, Processo } from '../types';
+import type {
+  CategoriaDado,
+  CompartilhamentoPorDado,
+  DadoTratado,
+  OrigemColeta,
+  Processo,
+  TerceiroSistema,
+} from '../types';
 import { SecaoDadosTratados } from './secoes/SecaoDadosTratados';
 
 const { Text, Title } = Typography;
 
 interface DrawerDadosTratadosProps {
   catalogo: CategoriaDado[];
+  compartilhamento: CompartilhamentoPorDado;
   dados: DadoTratado[];
   onCatalogoChange: (catalogo: CategoriaDado[]) => void;
+  onCompartilhamentoChange: (processoId: string, compartilhamento: CompartilhamentoPorDado) => void;
   onClose: () => void;
   onDadosChange: (processoId: string, dados: DadoTratado[]) => void;
   open: boolean;
   origensColeta: OrigemColeta[];
   processo: Processo | null;
+  terceiros: TerceiroSistema[];
 }
 
 export function DrawerDadosTratados({
   catalogo,
+  compartilhamento,
   dados,
   onCatalogoChange,
+  onCompartilhamentoChange,
   onClose,
   onDadosChange,
   open,
   origensColeta,
   processo,
+  terceiros,
 }: DrawerDadosTratadosProps) {
   if (!processo) {
     return null;
@@ -55,11 +68,14 @@ export function DrawerDadosTratados({
     >
       <SecaoDadosTratados
         catalogo={catalogo}
+        compartilhamento={compartilhamento}
         dados={dados}
         onCatalogoChange={onCatalogoChange}
+        onCompartilhamentoChange={(nextCompartilhamento) => onCompartilhamentoChange(processo.id, nextCompartilhamento)}
         onDadosChange={(nextDados) => onDadosChange(processo.id, nextDados)}
         origensColeta={origensColeta}
         somenteLeitura={somenteLeitura}
+        terceiros={terceiros}
       />
     </Drawer>
   );

@@ -53,6 +53,7 @@ import './index.css';
 
 const PrototipoInventario = React.lazy(() => import('../prototipo/inventario'));
 const PrototipoOrigensColeta = React.lazy(() => import('../prototipo/inventario/origens-coleta'));
+const GestaoRiscosPrototipo = React.lazy(() => import('../prototipo/gestaoriscos'));
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -182,6 +183,14 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                   <Route path="/solicitacoes-titular" element={<SolicitacoesTitular />} />
 
                   <Route path="/riscos" element={<AvaliacaoRisco />} />
+                  <Route
+                    path="/gestaoriscos"
+                    element={
+                      <React.Suspense fallback={null}>
+                        <GestaoRiscosPrototipo embedded />
+                      </React.Suspense>
+                    }
+                  />
                   <Route path="/gestao-terceiros/*" element={<GestaoTerceiros />} />
                   <Route path="/capacitacao" element={<Capacitacao />} />
                   <Route path="/capacitacao/:id" element={<TreinamentoDetalhe />} />
