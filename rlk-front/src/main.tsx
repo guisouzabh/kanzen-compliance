@@ -18,6 +18,7 @@ import Hierarquia from './pages/Hierarquia';
 import Notificacoes from './pages/Notificacoes';
 import DocumentosRegulatorios from './pages/DocumentosRegulatorios';
 import DocumentosEmpresa from './pages/DocumentosEmpresa';
+import DocumentoEmpresaDetalhe from './pages/DocumentoEmpresaDetalhe';
 import InventarioDados from './pages/InventarioDados';
 import CategoriasDados from './pages/CategoriasDados';
 import Processos from './pages/Processos';
@@ -139,6 +140,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
                   <Route path="/documentos-regulatorios" element={<DocumentosRegulatorios />} />
                   <Route path="/documentos-empresa" element={<DocumentosEmpresa />} />
+                  <Route path="/documentos-empresa/novo" element={<DocumentoEmpresaDetalhe />} />
+                  <Route path="/documentos-empresa/:id" element={<DocumentoEmpresaDetalhe />} />
                   <Route path="/documentos-regulatorios/:id/secoes" element={<Navigate to="/documentos-regulatorios" replace />} />
                   <Route path="/documento-conteudo" element={<Navigate to="/documentos-empresa" replace />} />
                   <Route path="/documentos-modelo-secoes" element={<Navigate to="/documentos-empresa" replace />} />

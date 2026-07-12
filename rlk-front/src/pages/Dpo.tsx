@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Button,
   Card,
@@ -6,20 +6,17 @@ import {
   Empty,
   Flex,
   Form,
-  Input,
-  Modal,
+  Popconfirm,
   Select,
   Skeleton,
   Space,
-  Tag,
   Typography,
   message
 } from 'antd';
 import {
+  DeleteOutlined,
   ReloadOutlined,
   SaveOutlined,
-  SafetyOutlined,
-  TeamOutlined,
   UserSwitchOutlined
 } from '@ant-design/icons';
 import api from '../services/api';
@@ -55,54 +52,84 @@ interface Usuario {
   email: string;
 }
 
-interface DpoComiteFormValues {
-  nome: string;
-  descricao?: string | null;
-  status: StatusComite;
+interface DpoFormValues {
+  usuario_id: number;
 }
 
-interface DpoMembroFormValues {
-  usuario_id: number;
-  papel: PapelComite;
+interface ApiErrorLike {
+  message?: string;
+  response?: {
+    status?: number;
+    data?: {
+      erro?: string;
+    };
+  };
+}
+
+const DPO_REGISTRO_INTERNO = {
+  nome: 'DPO',
+  descricao: 'Registro interno para vinculo do usuario encarregado de dados.',
+  status: 'ATIVO' as StatusComite,
+  tipo: 'DPO' as const
+};
+
+function normalizarErroApi(error: unknown): ApiErrorLike {
+  if (typeof error === 'object' && error !== null) {
+    return error as ApiErrorLike;
+  }
+  return {};
+}
+
+function obterMensagemErro(error: unknown, fallback: string) {
+  const err = normalizarErroApi(error);
+  return err.response?.data?.erro || err.message || fallback;
 }
 
 function Dpo() {
   const { empresaSelecionada, empresas } = useEmpresaContext();
   const [carregando, setCarregando] = useState(true);
-  const [salvandoComite, setSalvandoComite] = useState(false);
-  const [salvandoMembro, setSalvandoMembro] = useState(false);
+  const [salvandoDpo, setSalvandoDpo] = useState(false);
   const [bannerOdinFechado, setBannerOdinFechado] = useState(false);
-  const [modalComiteAberta, setModalComiteAberta] = useState(false);
-  const [modalMembroAberta, setModalMembroAberta] = useState(false);
   const [comiteDpo, setComiteDpo] = useState<ComiteDpo | null>(null);
   const [membros, setMembros] = useState<ComiteMembro[]>([]);
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
-  const [formComite] = Form.useForm<DpoComiteFormValues>();
-  const [formMembro] = Form.useForm<DpoMembroFormValues>();
+  const [formDpo] = Form.useForm<DpoFormValues>();
 
   const membroAtual = membros[0] ?? null;
+  const empresaAtual =
+    empresas.find((empresa) => empresa.id === empresaSelecionada)?.nome ??
+    (empresaSelecionada ? `#${empresaSelecionada}` : null);
 
-  async function carregarMembros(comiteId: number) {
+  const carregarMembros = useCallback(async (comiteId: number) => {
     const membrosResp = await api.get(`/comites/${comiteId}/membros`);
     setMembros(membrosResp.data || []);
-  }
+  }, []);
 
-  async function carregarTela(showMessage = false) {
+  const buscarComiteDpoAtual = useCallback(async (): Promise<ComiteDpo | null> => {
+    if (!empresaSelecionada) return null;
+
+    const response = await api.get('/comites', {
+      params: { tipo: 'DPO', empresa_id: empresaSelecionada }
+    });
+    return (response.data || [])[0] ?? null;
+  }, [empresaSelecionada]);
+
+  const carregarTela = useCallback(async (showMessage = false) => {
     if (!empresaSelecionada) {
       setComiteDpo(null);
       setMembros([]);
+      setUsuarios([]);
       setCarregando(false);
       return;
     }
 
     try {
       setCarregando(true);
-      const [comitesResp, usuariosResp] = await Promise.all([
-        api.get('/comites', { params: { tipo: 'DPO', empresa_id: empresaSelecionada } }),
+      const [dpo, usuariosResp] = await Promise.all([
+        buscarComiteDpoAtual(),
         api.get('/usuarios')
       ]);
 
-      const dpo = (comitesResp.data || [])[0] ?? null;
       setComiteDpo(dpo);
       setUsuarios(usuariosResp.data || []);
 
@@ -115,127 +142,99 @@ function Dpo() {
       if (showMessage) {
         message.success('Dados do DPO atualizados');
       }
-    } catch (err: any) {
-      message.error(err?.response?.data?.erro || 'Erro ao carregar dados do DPO');
+    } catch (err) {
+      message.error(obterMensagemErro(err, 'Erro ao carregar dados do DPO'));
     } finally {
       setCarregando(false);
+    }
+  }, [buscarComiteDpoAtual, carregarMembros, empresaSelecionada]);
+
+  async function obterOuCriarRegistroDpo(): Promise<ComiteDpo> {
+    if (!empresaSelecionada) {
+      throw new Error('Selecione uma empresa para cadastrar o DPO');
+    }
+
+    if (comiteDpo?.id) return comiteDpo;
+
+    try {
+      const response = await api.post('/comites', {
+        ...DPO_REGISTRO_INTERNO,
+        empresa_id: empresaSelecionada
+      });
+      const novoComite = response.data as ComiteDpo;
+      setComiteDpo(novoComite);
+      return novoComite;
+    } catch (err) {
+      if (normalizarErroApi(err).response?.status === 409) {
+        const dpoExistente = await buscarComiteDpoAtual();
+        if (dpoExistente?.id) {
+          setComiteDpo(dpoExistente);
+          return dpoExistente;
+        }
+      }
+      throw err;
     }
   }
 
   useEffect(() => {
     carregarTela();
-  }, [empresaSelecionada]);
+  }, [carregarTela]);
 
-  function abrirModalComite() {
-    if (comiteDpo) {
-      formComite.setFieldsValue({
-        nome: comiteDpo.nome,
-        descricao: comiteDpo.descricao ?? undefined,
-        status: comiteDpo.status
-      });
-    } else {
-      formComite.setFieldsValue({
-        nome: 'Comitê DPO',
-        descricao: null,
-        status: 'ATIVO'
-      });
+  useEffect(() => {
+    if (membroAtual) {
+      formDpo.setFieldsValue({ usuario_id: membroAtual.usuario_id });
+      return;
     }
-    setModalComiteAberta(true);
-  }
 
-  function fecharModalComite() {
-    setModalComiteAberta(false);
-    formComite.resetFields();
-  }
+    formDpo.resetFields();
+  }, [formDpo, membroAtual]);
 
-  async function salvarComite(values: DpoComiteFormValues) {
+  async function salvarDpo(values: DpoFormValues) {
     if (!empresaSelecionada) {
-      message.warning('Selecione uma empresa para configurar o DPO');
+      message.warning('Selecione uma empresa para cadastrar o DPO');
       return;
     }
 
     try {
-      setSalvandoComite(true);
-      if (comiteDpo?.id) {
-        await api.put(`/comites/${comiteDpo.id}`, {
-          ...values,
-          tipo: 'DPO',
-          empresa_id: empresaSelecionada
-        });
-        message.success('Comitê DPO atualizado');
-      } else {
-        await api.post('/comites', {
-          ...values,
-          tipo: 'DPO',
-          empresa_id: empresaSelecionada
-        });
-        message.success('Comitê DPO criado');
-      }
-      fecharModalComite();
-      await carregarTela();
-    } catch (err: any) {
-      message.error(err?.response?.data?.erro || 'Erro ao salvar comitê DPO');
-    } finally {
-      setSalvandoComite(false);
-    }
-  }
+      setSalvandoDpo(true);
+      const registroDpo = await obterOuCriarRegistroDpo();
 
-  function abrirModalMembro() {
-    if (!comiteDpo?.id) {
-      message.warning('Crie o comitê DPO antes de definir o responsável');
-      return;
-    }
-
-    formMembro.setFieldsValue({
-      usuario_id: membroAtual?.usuario_id,
-      papel: membroAtual?.papel ?? 'PRESIDENTE'
-    });
-    setModalMembroAberta(true);
-  }
-
-  function fecharModalMembro() {
-    setModalMembroAberta(false);
-    formMembro.resetFields();
-  }
-
-  async function salvarMembro(values: DpoMembroFormValues) {
-    if (!comiteDpo?.id) return;
-    try {
-      setSalvandoMembro(true);
-
-      if (
-        membroAtual &&
-        membroAtual.usuario_id === values.usuario_id &&
-        membroAtual.papel === values.papel
-      ) {
-        message.success('Responsável DPO já está atualizado');
-        fecharModalMembro();
+      if (membroAtual?.usuario_id === values.usuario_id) {
+        message.success('DPO já está atualizado');
         return;
       }
 
       if (membroAtual) {
-        await api.delete(`/comites/${comiteDpo.id}/membros/${membroAtual.id}`);
+        await api.delete(`/comites/${registroDpo.id}/membros/${membroAtual.id}`);
       }
 
-      await api.post(`/comites/${comiteDpo.id}/membros`, values);
-      message.success('Responsável DPO atualizado');
-      fecharModalMembro();
-      await carregarMembros(comiteDpo.id);
-    } catch (err: any) {
-      message.error(err?.response?.data?.erro || 'Erro ao salvar responsável DPO');
+      await api.post(`/comites/${registroDpo.id}/membros`, {
+        usuario_id: values.usuario_id,
+        papel: 'PRESIDENTE'
+      });
+
+      message.success(membroAtual ? 'DPO atualizado' : 'DPO cadastrado');
+      await carregarMembros(registroDpo.id);
+    } catch (err) {
+      message.error(obterMensagemErro(err, 'Erro ao salvar DPO'));
     } finally {
-      setSalvandoMembro(false);
+      setSalvandoDpo(false);
     }
   }
 
-  async function removerResponsavel() {
+  async function removerDpo() {
     if (!comiteDpo?.id || !membroAtual) return;
+
     try {
+      setSalvandoDpo(true);
       await api.delete(`/comites/${comiteDpo.id}/membros/${membroAtual.id}`);
-      message.success('Responsável DPO removido');
-      await carregarMembros(comiteDpo.id);
-    } catch (err: any) {
-      message.error(err?.response?.data?.erro || 'Erro ao remover responsável DPO');
+      setMembros([]);
+      formDpo.resetFields();
+      message.success('DPO removido');
+    } catch (err) {
+      message.error(obterMensagemErro(err, 'Erro ao remover DPO'));
+    } finally {
+      setSalvandoDpo(false);
     }
   }
 
@@ -253,15 +252,15 @@ function Dpo() {
         />
       ) : null}
 
-      <Flex align="center" justify="space-between">
+      <Flex align="center" justify="space-between" gap="middle" wrap>
         <div>
           <Typography.Title level={3} style={{ margin: 0 }}>
             DPO
           </Typography.Title>
           <Typography.Text type="secondary">
-            Funcionalidade dedicada para o comitê do tipo DPO (com membro único).
-            {empresaSelecionada
-              ? ` Empresa selecionada: ${empresas.find((empresa) => empresa.id === empresaSelecionada)?.nome ?? `#${empresaSelecionada}`}.`
+            Cadastre o usuário responsável por atuar como DPO da empresa selecionada.
+            {empresaAtual
+              ? ` Empresa selecionada: ${empresaAtual}.`
               : ' Selecione uma empresa no topo para continuar.'}
           </Typography.Text>
         </div>
@@ -277,151 +276,82 @@ function Dpo() {
             />
           ) : null}
           <Button icon={<ReloadOutlined />} onClick={() => carregarTela(true)} />
-          <Button
-            type="primary"
-            icon={<SafetyOutlined />}
-            onClick={abrirModalComite}
-            disabled={!empresaSelecionada}
-          >
-            {comiteDpo ? 'Editar comitê DPO' : 'Criar comitê DPO'}
-          </Button>
         </Space>
       </Flex>
-
-      <Card title="Comitê DPO">
-        {carregando ? (
-          <Skeleton active />
-        ) : !comiteDpo ? (
-          <Empty description="Nenhum comitê DPO cadastrado" />
-        ) : (
-          <Descriptions column={1} bordered size="small">
-            <Descriptions.Item label="Nome">{comiteDpo.nome}</Descriptions.Item>
-            <Descriptions.Item label="Descrição">
-              {comiteDpo.descricao || <Typography.Text type="secondary">—</Typography.Text>}
-            </Descriptions.Item>
-            <Descriptions.Item label="Status">
-              <Tag color={comiteDpo.status === 'ATIVO' ? 'green' : 'default'}>{comiteDpo.status}</Tag>
-            </Descriptions.Item>
-          </Descriptions>
-        )}
-      </Card>
 
       <Card
         title={
           <Space>
-            <TeamOutlined />
-            <span>Responsável DPO</span>
+            <UserSwitchOutlined />
+            <span>Cadastro do DPO</span>
           </Space>
-        }
-        extra={
-          <Button
-            type="primary"
-            icon={<UserSwitchOutlined />}
-            onClick={abrirModalMembro}
-            disabled={!empresaSelecionada || !comiteDpo}
-          >
-            {membroAtual ? 'Trocar responsável' : 'Definir responsável'}
-          </Button>
         }
       >
         {carregando ? (
           <Skeleton active />
-        ) : !comiteDpo ? (
-          <Empty description="Crie o comitê DPO para definir o responsável" />
-        ) : !membroAtual ? (
-          <Empty description="Nenhum responsável definido para o DPO" />
         ) : (
-          <Space direction="vertical" style={{ width: '100%' }}>
-            <Descriptions column={1} bordered size="small">
-              <Descriptions.Item label="Nome">{membroAtual.usuario_nome}</Descriptions.Item>
-              <Descriptions.Item label="Email">{membroAtual.usuario_email}</Descriptions.Item>
-              <Descriptions.Item label="Papel">
-                <Tag color="gold">{membroAtual.papel}</Tag>
-              </Descriptions.Item>
-            </Descriptions>
-            <div>
-              <Button danger onClick={removerResponsavel}>
-                Remover responsável
-              </Button>
-            </div>
+          <Space direction="vertical" size="large" style={{ width: '100%' }}>
+            {membroAtual ? (
+              <Descriptions column={1} bordered size="small">
+                <Descriptions.Item label="Nome">{membroAtual.usuario_nome}</Descriptions.Item>
+                <Descriptions.Item label="Email">{membroAtual.usuario_email}</Descriptions.Item>
+              </Descriptions>
+            ) : (
+              <Empty
+                description={
+                  empresaSelecionada
+                    ? 'Nenhum DPO cadastrado para esta empresa'
+                    : 'Selecione uma empresa para cadastrar o DPO'
+                }
+              />
+            )}
+
+            <Form<DpoFormValues> form={formDpo} layout="vertical" onFinish={salvarDpo}>
+              <Form.Item
+                label="Usuário DPO"
+                name="usuario_id"
+                rules={[{ required: true, message: 'Selecione o usuário DPO' }]}
+              >
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  placeholder="Selecione um usuário"
+                  disabled={!empresaSelecionada || usuarios.length === 0}
+                  options={usuarios.map((usuario) => ({
+                    value: usuario.id,
+                    label: `${usuario.nome} (${usuario.email})`
+                  }))}
+                />
+              </Form.Item>
+
+              <Space wrap>
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  icon={<SaveOutlined />}
+                  loading={salvandoDpo}
+                  disabled={!empresaSelecionada || usuarios.length === 0}
+                >
+                  Salvar DPO
+                </Button>
+                <Popconfirm
+                  title="Remover DPO?"
+                  description="O usuário deixará de ser o DPO da empresa selecionada."
+                  okText="Remover"
+                  cancelText="Cancelar"
+                  okButtonProps={{ danger: true }}
+                  onConfirm={removerDpo}
+                  disabled={!membroAtual}
+                >
+                  <Button danger icon={<DeleteOutlined />} disabled={!membroAtual || salvandoDpo}>
+                    Remover DPO
+                  </Button>
+                </Popconfirm>
+              </Space>
+            </Form>
           </Space>
         )}
       </Card>
-
-      <Modal
-        title={comiteDpo ? 'Editar comitê DPO' : 'Criar comitê DPO'}
-        open={modalComiteAberta}
-        onCancel={fecharModalComite}
-        onOk={() => formComite.submit()}
-        okText="Salvar"
-        cancelText="Cancelar"
-        okButtonProps={{ loading: salvandoComite, icon: <SaveOutlined /> }}
-        destroyOnClose
-      >
-        <Form<DpoComiteFormValues>
-          form={formComite}
-          layout="vertical"
-          onFinish={salvarComite}
-          initialValues={{ nome: 'Comitê DPO', status: 'ATIVO' }}
-        >
-          <Form.Item label="Nome" name="nome" rules={[{ required: true, message: 'Informe o nome do comitê DPO' }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item label="Descrição" name="descricao">
-            <Input.TextArea rows={4} placeholder="Descrição opcional" />
-          </Form.Item>
-          <Form.Item label="Status" name="status" rules={[{ required: true, message: 'Selecione o status' }]}>
-            <Select
-              options={[
-                { value: 'ATIVO', label: 'Ativo' },
-                { value: 'INATIVO', label: 'Inativo' }
-              ]}
-            />
-          </Form.Item>
-        </Form>
-      </Modal>
-
-      <Modal
-        title="Definir responsável DPO"
-        open={modalMembroAberta}
-        onCancel={fecharModalMembro}
-        onOk={() => formMembro.submit()}
-        okText="Salvar"
-        cancelText="Cancelar"
-        okButtonProps={{ loading: salvandoMembro, icon: <SaveOutlined /> }}
-        destroyOnClose
-      >
-        <Form<DpoMembroFormValues>
-          form={formMembro}
-          layout="vertical"
-          onFinish={salvarMembro}
-          initialValues={{ papel: 'PRESIDENTE' }}
-        >
-          <Form.Item
-            label="Usuário"
-            name="usuario_id"
-            rules={[{ required: true, message: 'Selecione um usuário' }]}
-          >
-            <Select
-              showSearch
-              optionFilterProp="label"
-              options={usuarios.map((usuario) => ({
-                value: usuario.id,
-                label: `${usuario.nome} (${usuario.email})`
-              }))}
-            />
-          </Form.Item>
-          <Form.Item label="Papel" name="papel" rules={[{ required: true, message: 'Selecione o papel' }]}>
-            <Select
-              options={[
-                { value: 'PRESIDENTE', label: 'Presidente' },
-                { value: 'SECRETARIO', label: 'Secretário' },
-                { value: 'MEMBRO', label: 'Membro' }
-              ]}
-            />
-          </Form.Item>
-        </Form>
-      </Modal>
     </Space>
   );
 }

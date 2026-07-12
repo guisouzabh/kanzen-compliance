@@ -1023,21 +1023,30 @@ CREATE TABLE `planos` (
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
--- rlk.requisito_tarefas definição
+-- rlk.atividades definição
+-- Entidade genérica de "atividade", vinculada por polimorfismo (origem_typ/origem_id,
+-- mesmo padrão de matriz_acoes) a um Requisito ou a uma Ação. Substitui a antiga
+-- requisito_tarefas (FK fixa em requisito_id).
 
-CREATE TABLE `requisito_tarefas` (
+CREATE TABLE `atividades` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `tenant_id` int(11) NOT NULL,
-  `requisito_id` int(11) NOT NULL,
+  `origem_typ` varchar(50) NOT NULL,
+  `origem_id` int(11) NOT NULL,
   `titulo` varchar(255) NOT NULL,
+  `descricao` text DEFAULT NULL,
+  `status` enum('PLANEJADA','EM_ANDAMENTO','CONCLUIDA','IMPEDIDA') NOT NULL DEFAULT 'PLANEJADA',
+  `prazo` date DEFAULT NULL,
+  `data_conclusao` datetime DEFAULT NULL,
   `responsavel_id` int(11) DEFAULT NULL,
-  `status` enum('ABERTO','FECHADO') NOT NULL DEFAULT 'ABERTO',
   `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
   KEY `idx_tarefas_tenant` (`tenant_id`),
-  KEY `fk_tarefa_requisito` (`requisito_id`),
+  KEY `idx_atividades_origem` (`origem_typ`,`origem_id`),
+  KEY `idx_atividades_status` (`status`),
+  KEY `idx_atividades_prazo` (`prazo`),
   KEY `fk_tarefa_usuario` (`responsavel_id`),
-  CONSTRAINT `fk_tarefa_requisito` FOREIGN KEY (`requisito_id`) REFERENCES `requisitos` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_tarefa_usuario` FOREIGN KEY (`responsavel_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -1240,6 +1249,7 @@ CREATE TABLE `matriz_acoes` (
   `prioridade` tinyint(4) NOT NULL DEFAULT 3,
   `esforco` tinyint(4) NOT NULL DEFAULT 3,
   `prazo` date DEFAULT NULL,
+  `data_conclusao` datetime DEFAULT NULL,
   `status_prazo` enum('NAO_APLICAVEL','NO_PRAZO','ATRASADA') NOT NULL DEFAULT 'NO_PRAZO',
   `origem` text DEFAULT NULL,
   `origem_typ` varchar(50) DEFAULT NULL,
@@ -1252,6 +1262,7 @@ CREATE TABLE `matriz_acoes` (
   KEY `idx_matriz_acoes_empresa` (`empresa_id`),
   KEY `idx_matriz_acoes_status` (`status`),
   KEY `idx_matriz_acoes_prazo` (`prazo`),
+  KEY `idx_matriz_acoes_data_conclusao` (`data_conclusao`),
   KEY `idx_matriz_acoes_origem` (`origem_typ`,`origem_id`),
   KEY `fk_matriz_acoes_responsavel` (`responsavel_id`),
   KEY `fk_matriz_acoes_plano` (`plano_id`),

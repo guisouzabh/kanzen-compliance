@@ -3,7 +3,6 @@ import {
   Button,
   Card,
   Checkbox,
-  DatePicker,
   Drawer,
   Empty,
   Flex,
@@ -32,26 +31,25 @@ import {
   FullscreenOutlined,
   PlusOutlined,
   ReloadOutlined,
-  SaveOutlined,
   UnorderedListOutlined,
   UploadOutlined
 } from '@ant-design/icons';
-import dayjs, { Dayjs } from 'dayjs';
+import dayjs from 'dayjs';
 import type { RcFile, UploadProps } from 'antd/es/upload';
 import type { UploadFile } from 'antd/es/upload/interface';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useEmpresaContext } from '../contexts/EmpresaContext';
 import odinLogo from '../assets/odin-logo.png';
 
-type DocumentoEmpresaStatus =
+export type DocumentoEmpresaStatus =
   | 'NAO_APLICAVEL'
   | 'PENDENTE'
   | 'EM_ELABORACAO'
   | 'VIGENTE'
   | 'VENCIDO';
 
-interface DocumentoEmpresa {
+export interface DocumentoEmpresa {
   id: number;
   empresa_id: number;
   empresa_nome?: string;
@@ -74,20 +72,20 @@ interface DocumentoEmpresa {
   observacoes?: string | null;
 }
 
-interface DocumentoRegulatorio {
+export interface DocumentoRegulatorio {
   id: number;
   nome: string;
   sigla?: string | null;
   impacto?: number | null;
 }
 
-interface Area {
+export interface Area {
   id: number;
   nome: string;
   empresa_id: number;
 }
 
-interface Usuario {
+export interface Usuario {
   id: number;
   nome: string;
 }
@@ -128,19 +126,6 @@ interface DocumentoEstruturaResponse {
   titulos: DocumentoEstruturaTitulo[];
 }
 
-type DocumentoEmpresaFormValues = {
-  empresa_id: number;
-  documento_regulatorio_id: number;
-  impacto?: number | null;
-  status?: DocumentoEmpresaStatus;
-  data_emissao?: Dayjs | null;
-  data_validade?: Dayjs | null;
-  responsavel_area_id?: number | null;
-  usuario_responsavel_id?: number | null;
-  responsavel_tecnico?: string | null;
-  observacoes?: string | null;
-};
-
 type CriarRevisaoFormValues = {
   titulo_versao: string;
   resumo_alteracoes: string;
@@ -164,7 +149,7 @@ declare global {
   }
 }
 
-const statusOptions = [
+export const statusOptions = [
   { value: 'PENDENTE', label: 'Pendente' },
   { value: 'EM_ELABORACAO', label: 'Em elaboração' },
   { value: 'VIGENTE', label: 'Vigente' },
@@ -172,7 +157,7 @@ const statusOptions = [
   { value: 'NAO_APLICAVEL', label: 'Não aplicável' }
 ];
 
-const impactoOptions = [
+export const impactoOptions = [
   { value: 5, label: '5 - Crítico' },
   { value: 4, label: '4 - Alto' },
   { value: 3, label: '3 - Importante' },
@@ -239,10 +224,6 @@ function formatDate(value?: string | null) {
   return parsed.isValid() ? parsed.format('DD/MM/YYYY') : '-';
 }
 
-function formatSubmitDate(value?: Dayjs | null) {
-  return value ? value.format('YYYY-MM-DD') : null;
-}
-
 function getArquivoUrl(caminho: string, url?: string) {
   if (url) return url;
   if (!caminho) return '#';
@@ -257,7 +238,7 @@ function isDocxFile(nomeArquivo: string) {
   return nomeArquivo.toLowerCase().endsWith('.docx');
 }
 
-function getApiErrorMessage(err: unknown, fallback: string) {
+export function getApiErrorMessage(err: unknown, fallback: string) {
   const maybeAxios = err as {
     response?: {
       data?: {
@@ -279,15 +260,13 @@ function normalizarTextoDocumento(valor: string) {
 
 function DocumentosEmpresa() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { empresas, empresaSelecionada, carregando: carregandoEmpresas } = useEmpresaContext();
   const [documentos, setDocumentos] = useState<DocumentoEmpresa[]>([]);
   const [documentosRegulatorios, setDocumentosRegulatorios] = useState<DocumentoRegulatorio[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [carregando, setCarregando] = useState(true);
-  const [salvando, setSalvando] = useState(false);
-  const [modalAberta, setModalAberta] = useState(false);
-  const [editandoId, setEditandoId] = useState<number | null>(null);
 
   const [modalArquivosAberta, setModalArquivosAberta] = useState(false);
   const [documentoArquivosAtual, setDocumentoArquivosAtual] = useState<DocumentoEmpresa | null>(null);
@@ -326,21 +305,12 @@ function DocumentosEmpresa() {
   const editorMinHeight = editorOnlyofficeFullscreen ? 'calc(100vh - 92px)' : 520;
   const editorHostKey = `${arquivoEmEdicao?.id ?? 'sem-arquivo'}-${editorOnlyofficeFullscreen ? 'full' : 'normal'}`;
 
-  const [form] = Form.useForm<DocumentoEmpresaFormValues>();
   const [formCriarRevisao] = Form.useForm<CriarRevisaoFormValues>();
-  const empresaSelecionadaNoFormulario = Form.useWatch('empresa_id', form);
-  const documentoRegIdNoFormulario = Form.useWatch('documento_regulatorio_id', form);
-  const estaEditando = useMemo(() => editandoId !== null, [editandoId]);
 
   const documentosVisiveis = useMemo(() => {
     if (!empresaSelecionada) return documentos;
     return documentos.filter((doc) => doc.empresa_id === empresaSelecionada);
   }, [documentos, empresaSelecionada]);
-
-  const areasFiltradas = useMemo(() => {
-    if (!empresaSelecionadaNoFormulario) return areas;
-    return areas.filter((area) => area.empresa_id === empresaSelecionadaNoFormulario);
-  }, [areas, empresaSelecionadaNoFormulario]);
 
   const versaoPublicadaAtual = useMemo(() => {
     return arquivosDocumento.find((arquivo) => arquivo.status === 'PUBLICADO') ?? null;
@@ -376,14 +346,6 @@ function DocumentosEmpresa() {
     return ramo.length ? ramo : null;
   }, [empresaAtual]);
 
-  useEffect(() => {
-    if (!documentoRegIdNoFormulario || estaEditando) return;
-    const doc = documentosRegulatorios.find((item) => item.id === documentoRegIdNoFormulario);
-    if (doc && doc.impacto !== undefined && doc.impacto !== null) {
-      form.setFieldValue('impacto', doc.impacto);
-    }
-  }, [documentoRegIdNoFormulario, documentosRegulatorios, estaEditando, form]);
-
   async function carregarDados(showMessage = false) {
     try {
       setCarregando(true);
@@ -408,29 +370,6 @@ function DocumentosEmpresa() {
   useEffect(() => {
     carregarDados();
   }, []);
-
-  function iniciarEdicao(doc: DocumentoEmpresa) {
-    form.setFieldsValue({
-      empresa_id: doc.empresa_id,
-      documento_regulatorio_id: doc.documento_regulatorio_id,
-      impacto: doc.impacto ?? null,
-      status: doc.status,
-      data_emissao: doc.data_emissao ? dayjs(doc.data_emissao) : null,
-      data_validade: doc.data_validade ? dayjs(doc.data_validade) : null,
-      responsavel_area_id: doc.responsavel_area_id ?? null,
-      usuario_responsavel_id: doc.usuario_responsavel_id ?? null,
-      responsavel_tecnico: doc.responsavel_tecnico ?? null,
-      observacoes: doc.observacoes ?? null
-    });
-    setEditandoId(doc.id);
-    setModalAberta(true);
-  }
-
-  function resetarFormulario() {
-    setEditandoId(null);
-    form.resetFields();
-    setModalAberta(false);
-  }
 
   async function abrirModalArquivos(doc: DocumentoEmpresa, arquivoPreferidoId?: number | null) {
     try {
@@ -829,45 +768,10 @@ function DocumentosEmpresa() {
 
   useEffect(() => () => destruirEditorOnlyoffice(), []);
 
-  async function handleSubmit(values: DocumentoEmpresaFormValues) {
-    setSalvando(true);
-    try {
-      const payload = {
-        ...values,
-        impacto: values.impacto ?? null,
-        status: values.status ?? 'PENDENTE',
-        data_emissao: formatSubmitDate(values.data_emissao),
-        data_validade: formatSubmitDate(values.data_validade),
-        responsavel_area_id: values.responsavel_area_id ?? null,
-        usuario_responsavel_id: values.usuario_responsavel_id ?? null,
-        responsavel_tecnico: values.responsavel_tecnico || null,
-        observacoes: values.observacoes || null
-      };
-
-      if (estaEditando && editandoId !== null) {
-        const response = await api.put(`/documentos-empresa/${editandoId}`, payload);
-        const atualizado: DocumentoEmpresa = response.data;
-        setDocumentos((prev) => prev.map((doc) => (doc.id === atualizado.id ? atualizado : doc)));
-        message.success('Documento atualizado');
-      } else {
-        const response = await api.post('/documentos-empresa', payload);
-        const criado: DocumentoEmpresa = response.data;
-        setDocumentos((prev) => [...prev, criado]);
-        message.success('Documento criado');
-      }
-      resetarFormulario();
-    } catch (err: unknown) {
-      message.error(getApiErrorMessage(err, 'Erro ao salvar documento'));
-    } finally {
-      setSalvando(false);
-    }
-  }
-
   async function handleDelete(id: number) {
     try {
       await api.delete(`/documentos-empresa/${id}`);
       setDocumentos((prev) => prev.filter((doc) => doc.id !== id));
-      if (editandoId === id) resetarFormulario();
       message.success('Documento removido');
     } catch (err: unknown) {
       message.error(getApiErrorMessage(err, 'Erro ao excluir documento'));
@@ -969,11 +873,7 @@ function DocumentosEmpresa() {
       <Button
         type="primary"
         icon={<PlusOutlined />}
-        onClick={() => {
-          resetarFormulario();
-          if (empresaSelecionada) form.setFieldValue('empresa_id', empresaSelecionada);
-          setModalAberta(true);
-        }}
+        onClick={() => navigate('/documentos-empresa/novo')}
         disabled={disableNovo}
       >
         Novo documento
@@ -1108,7 +1008,11 @@ function DocumentosEmpresa() {
                       >
                         Versões
                       </Button>
-                      <Button size="small" icon={<EditOutlined />} onClick={() => iniciarEdicao(record)}>
+                      <Button
+                        size="small"
+                        icon={<EditOutlined />}
+                        onClick={() => navigate(`/documentos-empresa/${record.id}`)}
+                      >
                         Editar
                       </Button>
                       <Popconfirm
@@ -1262,97 +1166,6 @@ function DocumentosEmpresa() {
               showCount
               placeholder="Descreva o que será revisado nesta versão."
             />
-          </Form.Item>
-        </Form>
-      </Modal>
-
-      <Modal
-        title={
-          <Space>
-            <Tag color={estaEditando ? 'blue' : 'green'}>{estaEditando ? 'Edição' : 'Novo registro'}</Tag>
-            <span>{estaEditando ? `Documento #${editandoId}` : 'Cadastrar documento'}</span>
-          </Space>
-        }
-        open={modalAberta}
-        onCancel={resetarFormulario}
-        okText={estaEditando ? 'Salvar alterações' : 'Salvar documento'}
-        cancelText="Cancelar"
-        okButtonProps={{ icon: estaEditando ? <SaveOutlined /> : <PlusOutlined />, loading: salvando }}
-        onOk={() => form.submit()}
-        destroyOnClose
-      >
-        <Form form={form} layout="vertical" onFinish={handleSubmit} initialValues={{ status: 'PENDENTE' }}>
-          <Form.Item label="Empresa" name="empresa_id" rules={[{ required: true, message: 'Selecione a empresa' }]}>
-            <Select
-              placeholder="Selecione a empresa"
-              options={empresas.map((empresa) => ({ value: empresa.id, label: empresa.nome }))}
-            />
-          </Form.Item>
-
-          <Form.Item
-            label="Documento regulatório"
-            name="documento_regulatorio_id"
-            rules={[{ required: true, message: 'Selecione o documento' }]}
-          >
-            <Select
-              placeholder="Selecione o documento"
-              showSearch
-              optionFilterProp="label"
-              options={documentosRegulatorios.map((doc) => ({
-                value: doc.id,
-                label: doc.sigla ? `${doc.nome} (${doc.sigla})` : doc.nome
-              }))}
-            />
-          </Form.Item>
-
-          <Space size="large" style={{ width: '100%' }} wrap>
-            <Form.Item label="Impacto" name="impacto" style={{ minWidth: 200, flex: 1 }}>
-              <Select placeholder="Selecione o impacto" options={impactoOptions} allowClear />
-            </Form.Item>
-          </Space>
-
-          <Space size="large" style={{ width: '100%' }} wrap>
-            <Form.Item
-              label="Status"
-              name="status"
-              rules={[{ required: true, message: 'Selecione o status' }]}
-              style={{ minWidth: 200, flex: 1 }}
-            >
-              <Select options={statusOptions} />
-            </Form.Item>
-
-            <Form.Item label="Responsável (área)" name="responsavel_area_id" style={{ minWidth: 240, flex: 1 }}>
-              <Select
-                placeholder="Selecione a área"
-                allowClear
-                options={areasFiltradas.map((area) => ({ value: area.id, label: area.nome }))}
-              />
-            </Form.Item>
-          </Space>
-
-          <Space size="large" style={{ width: '100%' }} wrap>
-            <Form.Item label="Data de emissão" name="data_emissao" style={{ minWidth: 220, flex: 1 }}>
-              <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
-            </Form.Item>
-            <Form.Item label="Data de validade" name="data_validade" style={{ minWidth: 220, flex: 1 }}>
-              <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
-            </Form.Item>
-          </Space>
-
-          <Form.Item label="Responsável (usuário)" name="usuario_responsavel_id">
-            <Select
-              placeholder="Selecione o usuário"
-              allowClear
-              options={usuarios.map((usuario) => ({ value: usuario.id, label: usuario.nome }))}
-            />
-          </Form.Item>
-
-          <Form.Item label="Responsável técnico" name="responsavel_tecnico">
-            <Input placeholder="Nome do responsável técnico" maxLength={255} />
-          </Form.Item>
-
-          <Form.Item label="Observações" name="observacoes">
-            <Input.TextArea rows={3} placeholder="Detalhes adicionais" />
           </Form.Item>
         </Form>
       </Modal>

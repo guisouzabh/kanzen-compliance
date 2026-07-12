@@ -18,6 +18,7 @@ export interface MatrizAcao {
   prioridade?: MatrizAcaoPrioridade;
   esforco?: MatrizAcaoEsforco;
   prazo?: Date | string | null;
+  data_conclusao?: Date | string | null;
   status_prazo?: MatrizAcaoStatusPrazo;
   origem?: string | null;
   origem_typ?: string | null;

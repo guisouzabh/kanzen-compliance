@@ -11,10 +11,11 @@ import {
   obterRequisito
 } from '../controllers/requisitoController';
 import {
-  listarTarefas as listarTarefasCtrl,
-  criarTarefa as criarTarefaCtrl,
-  atualizarTarefa as atualizarTarefaCtrl
-} from '../controllers/tarefaController';
+  listarAtividadesDe,
+  criarAtividadeDe,
+  atualizarAtividade,
+  deletarAtividade
+} from '../controllers/atividadeController';
 
 const router = Router();
 
@@ -29,8 +30,9 @@ router.delete('/requisitos/:id', asyncHandler(deletarRequisito));
 router.get('/requisitos/:id/checkins', asyncHandler(listarCheckins));
 router.post('/requisitos/:id/checkins', asyncHandler(criarCheckin));
 
-router.get('/requisitos/:id/tarefas', asyncHandler(listarTarefasCtrl));
-router.post('/requisitos/:id/tarefas', asyncHandler(criarTarefaCtrl));
-router.put('/requisitos/:id/tarefas/:tarefaId', asyncHandler(atualizarTarefaCtrl));
+router.get('/requisitos/:id/atividades', asyncHandler(listarAtividadesDe('REQUISITO', 'id')));
+router.post('/requisitos/:id/atividades', asyncHandler(criarAtividadeDe('REQUISITO', 'id')));
+router.put('/requisitos/:id/atividades/:atividadeId', asyncHandler(atualizarAtividade));
+router.delete('/requisitos/:id/atividades/:atividadeId', asyncHandler(deletarAtividade));
 
 export default router;

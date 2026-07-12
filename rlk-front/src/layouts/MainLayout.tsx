@@ -13,6 +13,7 @@ import {
   ApartmentOutlined
 } from '@ant-design/icons';
 import { useEmpresaContext } from '../contexts/EmpresaContext';
+import NovaAcaoGlobal from '../components/NovaAcaoGlobal';
 import api from '../services/api';
 import {
   buildMobileMenuItems,
@@ -499,6 +500,8 @@ function MainLayout() {
           disabled={!empresas.length}
         />
       </Modal>
+
+      <NovaAcaoGlobal />
     </Layout>
   );
 }

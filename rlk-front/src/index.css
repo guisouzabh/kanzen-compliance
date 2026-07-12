@@ -337,6 +337,20 @@ body {
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.98) 0%, rgba(229, 245, 255, 0.92) 100%);
 }
 
+.nova-acao-fab.ant-btn {
+  position: fixed;
+  right: 32px;
+  bottom: 32px;
+  width: 56px;
+  height: 56px;
+  z-index: 999;
+  box-shadow: 0 12px 26px rgba(24, 59, 122, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
 .tiptap-documento-editor {
   counter-reset: tiptap-h2;
   min-height: 306px;

@@ -76,12 +76,14 @@ interface Checkin {
   status: Requisito['status'];
 }
 
+type AtividadeStatus = 'PLANEJADA' | 'EM_ANDAMENTO' | 'CONCLUIDA' | 'IMPEDIDA';
+
 interface Tarefa {
   id: number;
   titulo: string;
   responsavel_id?: number | null;
   responsavel_nome?: string | null;
-  status: 'ABERTO' | 'FECHADO';
+  status: AtividadeStatus;
 }
 
 const statusColor: Record<Requisito['status'], string> = {
@@ -416,7 +418,7 @@ function Requisitos() {
 
   async function carregarTarefas(requisitoId: number) {
     try {
-      const response = await api.get(`/requisitos/${requisitoId}/tarefas`);
+      const response = await api.get(`/requisitos/${requisitoId}/atividades`);
       setTarefas(response.data || []);
     } catch (err) {
       message.error('Erro ao carregar tarefas');
@@ -430,7 +432,7 @@ function Requisitos() {
       return;
     }
     try {
-      const response = await api.post(`/requisitos/${requisitoSelecionado.id}/tarefas`, {
+      const response = await api.post(`/requisitos/${requisitoSelecionado.id}/atividades`, {
         titulo: novaTarefaTitulo,
         responsavel_id: novaTarefaResponsavel || null
       });
@@ -445,11 +447,11 @@ function Requisitos() {
 
   async function atualizarStatusTarefa(tarefa: Tarefa) {
     if (!requisitoSelecionado) return;
-    const novoStatus = tarefa.status === 'ABERTO' ? 'FECHADO' : 'ABERTO';
+    const novoStatus: AtividadeStatus = tarefa.status === 'CONCLUIDA' ? 'PLANEJADA' : 'CONCLUIDA';
     try {
       const response = await api.put(
-        `/requisitos/${requisitoSelecionado.id}/tarefas/${tarefa.id}`,
-        { status: novoStatus }
+        `/requisitos/${requisitoSelecionado.id}/atividades/${tarefa.id}`,
+        { titulo: tarefa.titulo, responsavel_id: tarefa.responsavel_id ?? null, status: novoStatus }
       );
       setTarefas((prev) => prev.map((t) => (t.id === tarefa.id ? response.data : t)));
     } catch (err: any) {
@@ -984,11 +986,11 @@ function Requisitos() {
                     <Card
                       key={tarefa.id}
                       size="small"
-                      style={{ background: tarefa.status === 'FECHADO' ? '#f6ffed' : undefined }}
+                      style={{ background: tarefa.status === 'CONCLUIDA' ? '#f6ffed' : undefined }}
                       title={tarefa.titulo}
                       extra={
                         <Tag
-                          color={tarefa.status === 'FECHADO' ? 'green' : 'orange'}
+                          color={tarefa.status === 'CONCLUIDA' ? 'green' : 'orange'}
                           style={{ cursor: 'pointer' }}
                           onClick={() => atualizarStatusTarefa(tarefa)}
                         >

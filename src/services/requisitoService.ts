@@ -153,10 +153,11 @@ export async function listarRequisitosPorUsuarioService(
            r.usuario_responsavel_id = ?
            OR EXISTS (
              SELECT 1
-               FROM requisito_tarefas t
-              WHERE t.tenant_id = r.tenant_id
-                AND t.requisito_id = r.id
-                AND t.responsavel_id = ?
+               FROM atividades a
+              WHERE a.tenant_id = r.tenant_id
+                AND a.origem_typ = 'REQUISITO'
+                AND a.origem_id = r.id
+                AND a.responsavel_id = ?
            )
          )
        ORDER BY r.id DESC
@@ -188,10 +189,10 @@ export async function usuarioTemAcessoRequisito(
     `
       SELECT r.id
         FROM requisitos r
-        LEFT JOIN requisito_tarefas t
-          ON t.requisito_id = r.id AND t.tenant_id = r.tenant_id
+        LEFT JOIN atividades a
+          ON a.origem_typ = 'REQUISITO' AND a.origem_id = r.id AND a.tenant_id = r.tenant_id
        WHERE r.tenant_id = ? AND r.id = ?
-         AND (r.usuario_responsavel_id = ? OR t.responsavel_id = ?)
+         AND (r.usuario_responsavel_id = ? OR a.responsavel_id = ?)
        LIMIT 1
     `,
     [requisitoId, usuarioId, usuarioId]

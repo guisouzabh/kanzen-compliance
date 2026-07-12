@@ -160,6 +160,7 @@ export async function criarMatrizAcaoService(
   const prioridade = acaoSemTags.prioridade ?? 3;
   const esforco = acaoSemTags.esforco ?? 3;
   const statusPrazo = acaoSemTags.status_prazo ?? 'NO_PRAZO';
+  const dataConclusao = status === 'CONCLUIDA' ? new Date() : null;
 
   const result = await tenantExecute(
     tenantId,
@@ -174,13 +175,14 @@ export async function criarMatrizAcaoService(
         prioridade,
         esforco,
         prazo,
+        data_conclusao,
         status_prazo,
         origem,
         origem_typ,
         origem_id,
         responsavel_id
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
     [
       acaoSemTags.empresa_id,
@@ -191,6 +193,7 @@ export async function criarMatrizAcaoService(
       prioridade,
       esforco,
       acaoSemTags.prazo ?? null,
+      dataConclusao,
       statusPrazo,
       acaoSemTags.origem ?? null,
       acaoSemTags.origem_typ ?? null,
@@ -209,6 +212,7 @@ export async function criarMatrizAcaoService(
       status,
       prioridade,
       esforco,
+      data_conclusao: dataConclusao,
       status_prazo: statusPrazo,
       tags: tags || []
     }
@@ -237,6 +241,11 @@ export async function atualizarMatrizAcaoService(
     `
       UPDATE matriz_acoes
          SET tenant_id = ?,
+             data_conclusao = CASE
+               WHEN ? = 'CONCLUIDA' AND status <> 'CONCLUIDA' THEN NOW()
+               WHEN ? <> 'CONCLUIDA' THEN NULL
+               ELSE data_conclusao
+             END,
              empresa_id = ?,
              plano_id = ?,
              acao = ?,
@@ -253,6 +262,8 @@ export async function atualizarMatrizAcaoService(
        WHERE tenant_id = ? AND id = ?
     `,
     [
+      status,
+      status,
       acaoSemTags.empresa_id,
       acaoSemTags.plano_id ?? null,
       acaoSemTags.acao,

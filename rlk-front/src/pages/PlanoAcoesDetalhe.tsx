@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Button,
   Card,
+  Collapse,
   DatePicker,
   Divider,
   Empty,
@@ -25,11 +26,14 @@ import {
   ReloadOutlined,
   SaveOutlined,
   EditOutlined,
-  DeleteOutlined
+  DeleteOutlined,
+  LinkOutlined
 } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
+import AtividadesAcao from '../components/AtividadesAcao';
+import StatusAcaoToolbar, { type StatusAcao } from '../components/StatusAcaoToolbar';
 
 interface PlanoAcao {
   id: number;
@@ -125,11 +129,18 @@ function PlanoAcoesDetalhe() {
   const [salvando, setSalvando] = useState(false);
   const [modalAberta, setModalAberta] = useState(false);
   const [editandoId, setEditandoId] = useState<number | null>(null);
+  const [statusSelecionado, setStatusSelecionado] = useState<StatusAcao>('PLANEJADA');
   const [tagInputValue, setTagInputValue] = useState('');
   const [form] = Form.useForm<AcaoFormValues>();
 
   const estaEditando = editandoId !== null;
   const planoId = Number(id);
+  const origemNoFormulario = Form.useWatch('origem', form);
+  const origemTypNoFormulario = Form.useWatch('origem_typ', form);
+  const referenciaOrigemLink =
+    origemTypNoFormulario === 'SISTEMA' && typeof origemNoFormulario === 'string' && origemNoFormulario.startsWith('/')
+      ? origemNoFormulario
+      : null;
 
   const titulo = useMemo(() => {
     if (!plano) return 'Plano de Ações';
@@ -200,11 +211,11 @@ function PlanoAcoesDetalhe() {
     setTagInputValue('');
     form.resetFields();
     form.setFieldsValue({
-      status: 'PLANEJADA',
       prioridade: 3,
       esforco: 3,
       tags: []
     });
+    setStatusSelecionado('PLANEJADA');
     setModalAberta(true);
   }
 
@@ -214,7 +225,6 @@ function PlanoAcoesDetalhe() {
     form.setFieldsValue({
       acao: item.acao,
       objetivo: item.objetivo ?? undefined,
-      status: item.status ?? 'PLANEJADA',
       prioridade: item.prioridade ?? 3,
       esforco: item.esforco ?? 3,
       prazo: item.prazo ? dayjs(item.prazo) : null,
@@ -225,6 +235,7 @@ function PlanoAcoesDetalhe() {
       responsavel_id: item.responsavel_id ?? null,
       tags: item.tags ?? []
     });
+    setStatusSelecionado(item.status ?? 'PLANEJADA');
     setModalAberta(true);
   }
 
@@ -244,7 +255,7 @@ function PlanoAcoesDetalhe() {
         empresa_id: plano.empresa_id,
         acao: values.acao.trim(),
         objetivo: values.objetivo?.trim() || null,
-        status: values.status || 'PLANEJADA',
+        status: statusSelecionado,
         prioridade: values.prioridade ?? 3,
         esforco: values.esforco ?? 3,
         prazo: values.prazo ? values.prazo.format('YYYY-MM-DD') : null,
@@ -441,7 +452,12 @@ function PlanoAcoesDetalhe() {
       </Card>
 
       <Modal
-        title={estaEditando ? 'Editar ação do plano' : 'Nova ação do plano'}
+        title={
+          <Flex align="center" justify="space-between" gap={16} wrap>
+            <span>{estaEditando ? 'Editar ação do plano' : 'Nova ação do plano'}</span>
+            <StatusAcaoToolbar value={statusSelecionado} onChange={setStatusSelecionado} />
+          </Flex>
+        }
         open={modalAberta}
         onCancel={fecharModal}
         okText={estaEditando ? 'Salvar alterações' : 'Salvar'}
@@ -449,107 +465,153 @@ function PlanoAcoesDetalhe() {
         okButtonProps={{ icon: <SaveOutlined />, loading: salvando }}
         onOk={() => form.submit()}
         destroyOnClose
-        width={920}
-        styles={{ body: { maxHeight: '70vh', overflow: 'auto' } }}
+        width={1160}
+        styles={{ body: { maxHeight: '75vh', overflow: 'auto' } }}
       >
         <Form form={form} layout="vertical" onFinish={handleSubmit}>
-          <Divider orientation="left">Dados principais</Divider>
-          <Form.Item
-            label="Ação"
-            name="acao"
-            rules={[{ required: true, message: 'Informe a ação' }]}
-          >
-            <Input placeholder="Ex: Definir política de retenção de dados" maxLength={255} />
-          </Form.Item>
+          <Flex align="start" gap={24} wrap>
+            <div style={{ flex: 1.2, minWidth: 380 }}>
+              <Divider orientation="left">Dados principais</Divider>
+              <Form.Item
+                label="Ação"
+                name="acao"
+                rules={[{ required: true, message: 'Informe a ação' }]}
+              >
+                <Input placeholder="Ex: Definir política de retenção de dados" maxLength={255} />
+              </Form.Item>
 
-          <Form.Item label="Objetivo" name="objetivo">
-            <Input.TextArea rows={3} placeholder="Por que essa ação é necessária?" maxLength={2000} />
-          </Form.Item>
+              <Form.Item label="Objetivo" name="objetivo">
+                <Input.TextArea rows={3} placeholder="Por que essa ação é necessária?" maxLength={2000} />
+              </Form.Item>
 
-          <Form.Item label="Tags" name="tags">
-            <Select
-              mode="tags"
-              placeholder="Adicione tags"
-              tokenSeparators={[',', ';']}
-              searchValue={tagInputValue}
-              onSearch={(value) => setTagInputValue(value)}
-              onBlur={() => {
-                const novaTag = tagInputValue.trim();
-                if (!novaTag) return;
-                const atuais = form.getFieldValue('tags') || [];
-                if (!atuais.includes(novaTag)) {
-                  form.setFieldValue('tags', [...atuais, novaTag]);
-                }
-                setTagInputValue('');
-              }}
-            />
-          </Form.Item>
+              <Form.Item label="Tags" name="tags">
+                <Select
+                  mode="tags"
+                  placeholder="Adicione tags"
+                  tokenSeparators={[',', ';']}
+                  searchValue={tagInputValue}
+                  onSearch={(value) => setTagInputValue(value)}
+                  onBlur={() => {
+                    const novaTag = tagInputValue.trim();
+                    if (!novaTag) return;
+                    const atuais = form.getFieldValue('tags') || [];
+                    if (!atuais.includes(novaTag)) {
+                      form.setFieldValue('tags', [...atuais, novaTag]);
+                    }
+                    setTagInputValue('');
+                  }}
+                />
+              </Form.Item>
 
-          <Divider orientation="left">Planejamento</Divider>
-          <Form.Item label="Status" name="status">
-            <Select placeholder="Selecione" options={opcoesStatus.map(({ value, label }) => ({ value, label }))} />
-          </Form.Item>
+              <Divider orientation="left">Responsável</Divider>
+              <Form.Item label="Responsável" name="responsavel_id">
+                <Select
+                  allowClear
+                  placeholder="Selecione (opcional)"
+                  options={usuarios.map((usuario) => ({
+                    value: usuario.id,
+                    label: usuario.email ? `${usuario.nome} (${usuario.email})` : usuario.nome
+                  }))}
+                />
+              </Form.Item>
+            </div>
 
-          <Form.Item label="Prioridade" name="prioridade">
-            <Select placeholder="Selecione" options={opcoesNiveis} />
-          </Form.Item>
+            <div style={{ flex: 1, minWidth: 320 }}>
+              <Collapse
+                defaultActiveKey={['planejamento', 'atividades', 'origem']}
+                items={[
+                  {
+                    key: 'planejamento',
+                    label: 'Planejamento',
+                    children: (
+                      <>
+                        <Form.Item label="Prioridade" name="prioridade">
+                          <Select placeholder="Selecione" options={opcoesNiveis} />
+                        </Form.Item>
 
-          <Form.Item label="Esforço" name="esforco">
-            <Select placeholder="Selecione" options={opcoesNiveis} />
-          </Form.Item>
+                        <Form.Item label="Esforço" name="esforco">
+                          <Select placeholder="Selecione" options={opcoesNiveis} />
+                        </Form.Item>
 
-          <Form.Item label="Prazo" name="prazo">
-            <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
-          </Form.Item>
+                        <Form.Item label="Prazo" name="prazo">
+                          <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
+                        </Form.Item>
 
-          {estaEditando && (
-            <Form.Item label="Status do prazo" name="status_prazo">
-              <Select
-                placeholder="Selecione"
-                options={opcoesStatusPrazo.map(({ value, label }) => ({ value, label }))}
-              />
-            </Form.Item>
-          )}
+                        {estaEditando && (
+                          <Form.Item label="Status do prazo" name="status_prazo">
+                            <Select
+                              placeholder="Selecione"
+                              options={opcoesStatusPrazo.map(({ value, label }) => ({ value, label }))}
+                            />
+                          </Form.Item>
+                        )}
+                      </>
+                    )
+                  },
+                  ...(estaEditando && editandoId !== null
+                    ? [
+                        {
+                          key: 'atividades',
+                          label: 'Atividades',
+                          children: <AtividadesAcao acaoId={editandoId} usuarios={usuarios} />
+                        }
+                      ]
+                    : []),
+                  {
+                    key: 'origem',
+                    label: 'Origem',
+                    children: (
+                      <>
+                        <Form.Item label="Origem" name="origem">
+                          <Input.TextArea
+                            rows={2}
+                            placeholder="Ex: diagnóstico, auditoria, demanda interna"
+                            maxLength={2000}
+                          />
+                        </Form.Item>
+                        {referenciaOrigemLink ? (
+                          <Button
+                            type="link"
+                            icon={<LinkOutlined />}
+                            style={{ paddingLeft: 0, marginTop: -8, marginBottom: 8 }}
+                            onClick={() => {
+                              fecharModal();
+                              navigate(referenciaOrigemLink);
+                            }}
+                          >
+                            Abrir referência de origem
+                          </Button>
+                        ) : null}
 
-          <Divider orientation="left">Origem</Divider>
-          <Form.Item label="Origem" name="origem">
-            <Input.TextArea rows={2} placeholder="Ex: diagnóstico, auditoria, demanda interna" maxLength={2000} />
-          </Form.Item>
+                        <Form.Item
+                          label="Tipo de origem"
+                          name="origem_typ"
+                          dependencies={['origem_id']}
+                          rules={[
+                            ({ getFieldValue }) => ({
+                              validator(_, value) {
+                                const origemId = getFieldValue('origem_id');
+                                if (!origemId || (value && String(value).trim().length > 0)) {
+                                  return Promise.resolve();
+                                }
+                                return Promise.reject(new Error('Informe o tipo de origem quando houver ID'));
+                              }
+                            })
+                          ]}
+                        >
+                          <Input placeholder="Ex: DIAGNOSTICO, REQUISITO, PROCESSO" maxLength={50} />
+                        </Form.Item>
 
-          <Form.Item
-            label="Tipo de origem"
-            name="origem_typ"
-            dependencies={['origem_id']}
-            rules={[
-              ({ getFieldValue }) => ({
-                validator(_, value) {
-                  const origemId = getFieldValue('origem_id');
-                  if (!origemId || (value && String(value).trim().length > 0)) {
-                    return Promise.resolve();
+                        <Form.Item label="Origem ID" name="origem_id">
+                          <InputNumber style={{ width: '100%' }} min={1} placeholder="ID de referência" />
+                        </Form.Item>
+                      </>
+                    )
                   }
-                  return Promise.reject(new Error('Informe o tipo de origem quando houver ID'));
-                }
-              })
-            ]}
-          >
-            <Input placeholder="Ex: DIAGNOSTICO, REQUISITO, PROCESSO" maxLength={50} />
-          </Form.Item>
-
-          <Form.Item label="Origem ID" name="origem_id">
-            <InputNumber style={{ width: '100%' }} min={1} placeholder="ID de referência" />
-          </Form.Item>
-
-          <Divider orientation="left">Responsável</Divider>
-          <Form.Item label="Responsável" name="responsavel_id">
-            <Select
-              allowClear
-              placeholder="Selecione (opcional)"
-              options={usuarios.map((usuario) => ({
-                value: usuario.id,
-                label: usuario.email ? `${usuario.nome} (${usuario.email})` : usuario.nome
-              }))}
-            />
-          </Form.Item>
+                ]}
+              />
+            </div>
+          </Flex>
         </Form>
       </Modal>
     </Space>
