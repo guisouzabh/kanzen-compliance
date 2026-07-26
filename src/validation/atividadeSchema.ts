@@ -9,6 +9,7 @@ export const atividadeSchema = z.object({
     .enum(['PLANEJADA', 'EM_ANDAMENTO', 'CONCLUIDA', 'IMPEDIDA'])
     .optional()
     .default('PLANEJADA'),
+  problema: z.boolean().optional().default(false),
   prazo: z.string().regex(dataRegex, 'Prazo inválido').optional().nullable(),
   responsavel_id: z.number().int().positive().optional().nullable()
 });

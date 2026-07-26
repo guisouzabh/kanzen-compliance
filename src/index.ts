@@ -25,7 +25,7 @@ import statusLgpdRoutes from './routes/statusLgpdRoutes';
 import empresaDadosStatusRoutes from './routes/empresaDadosStatusRoutes';
 import diagnosticoLgpdRoutes from './routes/diagnosticoLgpdRoutes';
 import matrizAcaoRoutes from './routes/matrizAcaoRoutes';
-import planoRoutes from './routes/planoRoutes';
+import projetoRoutes from './routes/projetoRoutes';
 import comiteRoutes from './routes/comiteRoutes';
 import baseLegalRoutes from './routes/baseLegalRoutes';
 import privacyCaseRoutes from './routes/privacyCaseRoutes';
@@ -36,6 +36,7 @@ import avaliacaoRiscoRoutes from './routes/avaliacaoRiscoRoutes';
 import treinamentoLgpdRoutes from './routes/treinamentoLgpdRoutes';
 import colaboradorRoutes from './routes/colaboradorRoutes';
 import onlyofficeRoutes from './routes/onlyofficeRoutes';
+import empresaOnboardingRoutes from './routes/empresaOnboardingRoutes';
 import { errorHandler } from './middleware/errorHandler';
 
 const app = express();
@@ -74,7 +75,7 @@ app.use('/api/v1', statusLgpdRoutes);
 app.use('/api/v1', empresaDadosStatusRoutes);
 app.use('/api/v1', diagnosticoLgpdRoutes);
 app.use('/api/v1', matrizAcaoRoutes);
-app.use('/api/v1', planoRoutes);
+app.use('/api/v1', projetoRoutes);
 app.use('/api/v1', comiteRoutes);
 app.use('/api/v1', baseLegalRoutes);
 app.use('/api/v1', privacyCaseRoutes);
@@ -82,6 +83,7 @@ app.use('/api/v1', cnaeRoutes);
 app.use('/api/v1', avaliacaoRiscoRoutes);
 app.use('/api/v1', treinamentoLgpdRoutes);
 app.use('/api/v1', colaboradorRoutes);
+app.use('/api/v1', empresaOnboardingRoutes);
 
 app.get('/', (req, res) => {
   res.send('API RLK rodando com backend pro + auth.');

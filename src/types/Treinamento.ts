@@ -1,7 +1,7 @@
 export interface ConfiguracaoTreinamento {
   id?: number;
   tenant_id?: number;
-  plano_id: number;
+  projeto_id: number;
   quiz_habilitado?: number;
   nota_minima?: number | null;
   max_tentativas?: number | null;
@@ -15,7 +15,7 @@ export interface ConfiguracaoTreinamento {
 export interface TreinamentoMaterial {
   id?: number;
   tenant_id?: number;
-  plano_id?: number;
+  projeto_id?: number;
   turma_id?: number;
   titulo: string;
   tipo: 'LINK' | 'PDF' | 'VIDEO';
@@ -34,7 +34,7 @@ export interface Alternativa {
 export interface TreinamentoQuizPergunta {
   id?: number;
   tenant_id?: number;
-  plano_id: number;
+  projeto_id: number;
   pergunta: string;
   alternativas_json: string;
   alternativas?: Alternativa[];

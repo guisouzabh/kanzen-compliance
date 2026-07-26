@@ -6,6 +6,7 @@ import {
   obterMatrizAcao,
   criarMatrizAcao,
   atualizarMatrizAcao,
+  duplicarMatrizAcao,
   deletarMatrizAcao
 } from '../controllers/matrizAcaoController';
 import {
@@ -26,6 +27,7 @@ router.get('/matriz-acoes', asyncHandler(listarMatrizAcoes));
 router.get('/matriz-acoes/:id', asyncHandler(obterMatrizAcao));
 router.post('/matriz-acoes', asyncHandler(criarMatrizAcao));
 router.put('/matriz-acoes/:id', asyncHandler(atualizarMatrizAcao));
+router.post('/matriz-acoes/:id/duplicar', asyncHandler(duplicarMatrizAcao));
 router.delete('/matriz-acoes/:id', asyncHandler(deletarMatrizAcao));
 
 router.get('/matriz-acoes/:acaoId/atividades', asyncHandler(listarAtividadesDe('ACAO', 'acaoId')));

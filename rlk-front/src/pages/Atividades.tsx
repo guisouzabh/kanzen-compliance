@@ -18,7 +18,7 @@ interface AtividadeAgenda {
   status: AtividadeStatus;
   prazo: string | null;
   responsavel_nome: string | null;
-  acao_plano_id: number | null;
+  acao_projeto_id: number | null;
   acao_titulo: string;
 }
 
@@ -78,7 +78,7 @@ function Atividades() {
             Atividades
           </Title>
           <Paragraph type="secondary" style={{ margin: '4px 0 0' }}>
-            Calendário de atividades com prazo, vinculadas às ações dos planos.
+            Calendário de atividades com prazo, vinculadas às ações dos projetos.
           </Paragraph>
         </div>
       </div>
@@ -134,7 +134,7 @@ function Atividades() {
                           </Text>
                         </div>
                         <Link
-                          to={atividade.acao_plano_id ? `/planos-acoes/${atividade.acao_plano_id}` : '/matriz-acoes'}
+                          to={atividade.acao_projeto_id ? `/projetos-acoes/${atividade.acao_projeto_id}` : '/matriz-acoes'}
                         >
                           Abrir ação
                         </Link>

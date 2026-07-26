@@ -1,13 +1,21 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Alert, Button, Card, Form, Input, Typography, Space, Flex } from 'antd';
+import { Alert, Button, Card, Form, Input, Modal, Select, Typography, Space, Flex, message } from 'antd';
 import api from '../services/api';
 
 const { Text } = Typography;
 
+interface EmpresaLogin {
+  id: number;
+  nome: string;
+}
+
 export default function Login() {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [empresasParaEscolher, setEmpresasParaEscolher] = useState<EmpresaLogin[] | null>(null);
+  const [empresaEscolhidaId, setEmpresaEscolhidaId] = useState<number | null>(null);
+  const [confirmandoEmpresa, setConfirmandoEmpresa] = useState(false);
   const navigate = useNavigate();
   const [form] = Form.useForm();
 
@@ -19,11 +27,33 @@ export default function Login() {
       const response = await api.post('/auth/login', values);
       localStorage.setItem('token', response.data.token);
       window.dispatchEvent(new Event('auth:token'));
+
+      const empresas: EmpresaLogin[] = response.data.empresas || [];
+      if (empresas.length > 1) {
+        setEmpresasParaEscolher(empresas);
+        return;
+      }
+
       navigate('/home');
     } catch (err: any) {
       setErro(err?.response?.data?.erro || 'Erro ao fazer login');
     } finally {
       setCarregando(false);
+    }
+  }
+
+  async function confirmarEmpresaEscolhida() {
+    if (!empresaEscolhidaId) return;
+    setConfirmandoEmpresa(true);
+    try {
+      const resp = await api.post('/usuarios/me/trocar-empresa', { empresa_id: empresaEscolhidaId });
+      localStorage.setItem('token', resp.data.token);
+      window.dispatchEvent(new Event('auth:token'));
+      navigate('/home');
+    } catch (err: any) {
+      message.error(err?.response?.data?.erro || 'Erro ao selecionar empresa');
+    } finally {
+      setConfirmandoEmpresa(false);
     }
   }
 
@@ -90,6 +120,30 @@ export default function Login() {
           </Form>
         </Space>
       </Card>
+
+      <Modal
+        title="Selecione a empresa"
+        open={!!empresasParaEscolher}
+        closable={false}
+        maskClosable={false}
+        keyboard={false}
+        onOk={confirmarEmpresaEscolhida}
+        okButtonProps={{ disabled: !empresaEscolhidaId, loading: confirmandoEmpresa }}
+        okText="Continuar"
+        cancelButtonProps={{ style: { display: 'none' } }}
+      >
+        <Typography.Paragraph type="secondary">
+          Seu usuário tem acesso a mais de uma empresa. Escolha com qual deseja trabalhar agora — depois você pode
+          trocar pelo menu do seu usuário.
+        </Typography.Paragraph>
+        <Select
+          style={{ width: '100%' }}
+          placeholder="Selecione a empresa"
+          value={empresaEscolhidaId ?? undefined}
+          onChange={(value) => setEmpresaEscolhidaId(value)}
+          options={(empresasParaEscolher || []).map((empresa) => ({ value: empresa.id, label: empresa.nome }))}
+        />
+      </Modal>
     </Flex>
   );
 }

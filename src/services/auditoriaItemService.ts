@@ -1,7 +1,7 @@
 import { tenantExecute, tenantQuery } from '../db/tenantDb';
 import { AppError } from '../errors/AppError';
 import { AuditoriaItem } from '../types/AuditoriaItem';
-import { validarPlanoDoTenant } from './planoService';
+import { validarProjetoDoTenant } from './projetoService';
 
 async function validarResponsavel(tenantId: number, responsavelId: number) {
   const rows = await tenantQuery<{ id: number }>(
@@ -14,7 +14,7 @@ async function validarResponsavel(tenantId: number, responsavelId: number) {
 
 export async function listarAuditoriaItensService(
   tenantId: number,
-  planoId: number
+  projetoId: number
 ): Promise<AuditoriaItem[]> {
   return tenantQuery<AuditoriaItem>(
     tenantId,
@@ -22,17 +22,17 @@ export async function listarAuditoriaItensService(
       SELECT ai.*, u.nome AS responsavel_nome
         FROM auditoria_itens ai
         LEFT JOIN usuarios u ON u.id = ai.responsavel_id AND u.tenant_id = ai.tenant_id
-       WHERE ai.tenant_id = ? AND ai.plano_id = ?
+       WHERE ai.tenant_id = ? AND ai.projeto_id = ?
        ORDER BY ai.id ASC
     `,
-    [planoId]
+    [projetoId]
   );
 }
 
 export async function obterAuditoriaItemPorIdService(
   id: number,
   tenantId: number,
-  planoId: number
+  projetoId: number
 ): Promise<AuditoriaItem | null> {
   const rows = await tenantQuery<AuditoriaItem>(
     tenantId,
@@ -40,9 +40,9 @@ export async function obterAuditoriaItemPorIdService(
       SELECT ai.*, u.nome AS responsavel_nome
         FROM auditoria_itens ai
         LEFT JOIN usuarios u ON u.id = ai.responsavel_id AND u.tenant_id = ai.tenant_id
-       WHERE ai.tenant_id = ? AND ai.plano_id = ? AND ai.id = ?
+       WHERE ai.tenant_id = ? AND ai.projeto_id = ? AND ai.id = ?
     `,
-    [planoId, id]
+    [projetoId, id]
   );
   return rows[0] ?? null;
 }
@@ -50,9 +50,9 @@ export async function obterAuditoriaItemPorIdService(
 export async function criarAuditoriaItemService(
   dados: AuditoriaItem,
   tenantId: number,
-  planoId: number
+  projetoId: number
 ): Promise<AuditoriaItem> {
-  await validarPlanoDoTenant(tenantId, planoId, 'AUDITORIA');
+  await validarProjetoDoTenant(tenantId, projetoId, 'AUDITORIA');
   if (dados.responsavel_id) {
     await validarResponsavel(tenantId, dados.responsavel_id);
   }
@@ -61,11 +61,11 @@ export async function criarAuditoriaItemService(
     tenantId,
     `
       INSERT INTO auditoria_itens
-        (tenant_id, plano_id, empresa_id, descricao, tipo, status, resultado, responsavel_id, prazo, requisito_id, processo_id, observacao)
+        (tenant_id, projeto_id, empresa_id, descricao, tipo, status, resultado, responsavel_id, prazo, requisito_id, processo_id, observacao)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
     [
-      planoId,
+      projetoId,
       dados.empresa_id,
       dados.descricao,
       dados.tipo ?? 'INTERNA',
@@ -80,7 +80,7 @@ export async function criarAuditoriaItemService(
   );
 
   const id = (result as any).insertId;
-  const criado = await obterAuditoriaItemPorIdService(id, tenantId, planoId);
+  const criado = await obterAuditoriaItemPorIdService(id, tenantId, projetoId);
   return criado!;
 }
 
@@ -88,9 +88,9 @@ export async function atualizarAuditoriaItemService(
   id: number,
   dados: AuditoriaItem,
   tenantId: number,
-  planoId: number
+  projetoId: number
 ): Promise<AuditoriaItem | null> {
-  await validarPlanoDoTenant(tenantId, planoId, 'AUDITORIA');
+  await validarProjetoDoTenant(tenantId, projetoId, 'AUDITORIA');
   if (dados.responsavel_id) {
     await validarResponsavel(tenantId, dados.responsavel_id);
   }
@@ -110,7 +110,7 @@ export async function atualizarAuditoriaItemService(
              requisito_id   = ?,
              processo_id    = ?,
              observacao     = ?
-       WHERE tenant_id = ? AND plano_id = ? AND id = ?
+       WHERE tenant_id = ? AND projeto_id = ? AND id = ?
     `,
     [
       dados.empresa_id,
@@ -124,7 +124,7 @@ export async function atualizarAuditoriaItemService(
       dados.processo_id ?? null,
       dados.observacao ?? null,
       tenantId,
-      planoId,
+      projetoId,
       id
     ]
   );
@@ -132,18 +132,18 @@ export async function atualizarAuditoriaItemService(
   const { affectedRows } = result as any;
   if (!affectedRows) return null;
 
-  return obterAuditoriaItemPorIdService(id, tenantId, planoId);
+  return obterAuditoriaItemPorIdService(id, tenantId, projetoId);
 }
 
 export async function deletarAuditoriaItemService(
   id: number,
   tenantId: number,
-  planoId: number
+  projetoId: number
 ): Promise<boolean> {
   const result = await tenantExecute(
     tenantId,
-    'DELETE FROM auditoria_itens WHERE tenant_id = ? AND plano_id = ? AND id = ?',
-    [planoId, id]
+    'DELETE FROM auditoria_itens WHERE tenant_id = ? AND projeto_id = ? AND id = ?',
+    [projetoId, id]
   );
   return (result as any).affectedRows > 0;
 }

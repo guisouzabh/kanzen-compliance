@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
-import { Layout, Menu, Button, Space, Typography, Select, Badge, Drawer, Grid, Dropdown, Avatar, Tabs, Modal } from 'antd';
+import { Layout, Menu, Button, Space, Typography, Select, Badge, Drawer, Grid, Dropdown, Avatar, Tabs, Modal, message } from 'antd';
 import type { MenuProps } from 'antd';
 import {
   LogoutOutlined,
@@ -14,6 +14,7 @@ import {
 } from '@ant-design/icons';
 import { useEmpresaContext } from '../contexts/EmpresaContext';
 import NovaAcaoGlobal from '../components/NovaAcaoGlobal';
+import OdinGlobalButton from '../components/OdinGlobalButton';
 import api from '../services/api';
 import {
   buildMobileMenuItems,
@@ -38,7 +39,7 @@ function MainLayout() {
   const isMobile = !screens.lg;
   const navigate = useNavigate();
   const location = useLocation();
-  const { empresas, empresaSelecionada, setEmpresaSelecionada, carregando } = useEmpresaContext();
+  const { empresas, empresaSelecionada, setEmpresaSelecionada, onboardingStatus, carregando } = useEmpresaContext();
   const [naoLidas, setNaoLidas] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openKeys, setOpenKeys] = useState<string[]>([]);
@@ -47,6 +48,13 @@ function MainLayout() {
   const [fotoPerfil, setFotoPerfil] = useState<string | null>(null);
   const [trocarEmpresaModalAberto, setTrocarEmpresaModalAberto] = useState(false);
   const [empresaSelecionadaModal, setEmpresaSelecionadaModal] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (carregando || !empresaSelecionada) return;
+    if (onboardingStatus && onboardingStatus !== 'CONCLUIDO' && location.pathname !== '/onboarding-lgpd') {
+      navigate('/onboarding-lgpd', { replace: true });
+    }
+  }, [onboardingStatus, empresaSelecionada, carregando, location.pathname, navigate]);
 
   function getUsuarioIdFromToken() {
     const token = localStorage.getItem('token');
@@ -262,9 +270,17 @@ function MainLayout() {
     }
   }
 
-  function confirmarTrocaEmpresa() {
+  async function confirmarTrocaEmpresa() {
     if (empresaSelecionadaModal && empresaSelecionadaModal !== empresaSelecionada) {
-      setEmpresaSelecionada(empresaSelecionadaModal);
+      try {
+        const resp = await api.post('/usuarios/me/trocar-empresa', { empresa_id: empresaSelecionadaModal });
+        localStorage.setItem('token', resp.data.token);
+        window.dispatchEvent(new Event('auth:token'));
+        setEmpresaSelecionada(empresaSelecionadaModal);
+      } catch (err: any) {
+        message.error(err?.response?.data?.erro || 'Erro ao trocar de empresa');
+        return;
+      }
     }
     setTrocarEmpresaModalAberto(false);
   }
@@ -502,6 +518,7 @@ function MainLayout() {
       </Modal>
 
       <NovaAcaoGlobal />
+      <OdinGlobalButton />
     </Layout>
   );
 }

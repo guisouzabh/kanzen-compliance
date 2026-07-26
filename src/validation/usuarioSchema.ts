@@ -26,3 +26,9 @@ export const usuarioTrocaSenhaSchema = z.object({
 });
 
 export type UsuarioTrocaSenhaInput = z.infer<typeof usuarioTrocaSenhaSchema>;
+
+export const usuarioTrocarEmpresaSchema = z.object({
+  empresa_id: z.number().int().positive({ message: 'Empresa é obrigatória' })
+});
+
+export type UsuarioTrocarEmpresaInput = z.infer<typeof usuarioTrocarEmpresaSchema>;

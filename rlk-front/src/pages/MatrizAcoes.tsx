@@ -25,6 +25,7 @@ import {
   SaveOutlined,
   EditOutlined,
   DeleteOutlined,
+  CopyOutlined,
   AppstoreOutlined,
   TableOutlined,
   LinkOutlined
@@ -337,6 +338,16 @@ function MatrizAcoes() {
     }
   }
 
+  async function handleDuplicar(id: number) {
+    try {
+      const resp = await api.post(`/matriz-acoes/${id}/duplicar`);
+      setLista((prev) => [resp.data, ...prev]);
+      message.success('Ação duplicada com sucesso');
+    } catch (err: any) {
+      message.error(err?.response?.data?.erro || 'Erro ao duplicar ação');
+    }
+  }
+
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
@@ -567,10 +578,11 @@ function MatrizAcoes() {
                 {
                   title: 'Ações',
                   key: 'acoes',
-                  width: 120,
+                  width: 160,
                   render: (_: unknown, record: MatrizAcao) => (
                     <Space>
                       <Button icon={<EditOutlined />} size="small" onClick={() => iniciarEdicao(record)} />
+                      <Button icon={<CopyOutlined />} size="small" onClick={() => handleDuplicar(record.id)} />
                       <Popconfirm
                         title="Excluir ação?"
                         okText="Sim"

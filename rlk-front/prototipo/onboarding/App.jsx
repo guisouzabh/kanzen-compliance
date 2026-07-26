@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import api from '../../src/services/api';
+import { useEmpresaContext } from '../../src/contexts/EmpresaContext';
 
 const steps = [
   {
@@ -64,57 +67,57 @@ const governanceOptions = [
 const diagnosisQuestions = [
   {
     id: 'privacyByDesign',
-    label: 'LGPD is applied at project start',
+    label: 'A LGPD é aplicada desde o início dos projetos',
     action: 'aplicar LGPD desde o início de novos projetos'
   },
   {
     id: 'rightsProcess',
-    label: 'Data subject rights process exists',
+    label: 'Existe processo de atendimento aos direitos dos titulares',
     action: 'formalizar processo de atendimento aos direitos dos titulares'
   },
   {
     id: 'thirdPartyEvaluation',
-    label: 'Third-party evaluation exists',
+    label: 'Existe avaliação de terceiros',
     action: 'avaliar terceiros e operadores que tratam dados pessoais'
   },
   {
     id: 'contractClauses',
-    label: 'Contracts include LGPD clauses',
+    label: 'Contratos incluem cláusulas LGPD',
     action: 'incluir cláusulas LGPD em contratos e aditivos'
   },
   {
     id: 'securityPolicy',
-    label: 'Security policy exists',
+    label: 'Existe política de segurança',
     action: 'publicar política de segurança da informação'
   },
   {
     id: 'securityTraining',
-    label: 'Security training exists',
+    label: 'Existe treinamento de segurança',
     action: 'treinar colaboradores em segurança da informação'
   },
   {
     id: 'secureDisposal',
-    label: 'Secure disposal process exists',
+    label: 'Existe processo seguro de descarte',
     action: 'definir processo seguro de descarte de dados'
   },
   {
     id: 'firewallProtection',
-    label: 'Firewall protection exists',
+    label: 'Existe proteção por firewall',
     action: 'validar proteção por firewall e controles de perímetro'
   },
   {
     id: 'incidentProcess',
-    label: 'Incident process exists',
+    label: 'Existe processo de resposta a incidentes',
     action: 'estruturar processo de resposta a incidentes'
   },
   {
     id: 'cookieManagement',
-    label: 'Cookie management exists',
+    label: 'Existe gestão de cookies',
     action: 'implantar gestão de cookies e consentimentos'
   },
   {
     id: 'lgpdTraining',
-    label: 'LGPD training exists',
+    label: 'Existe treinamento LGPD',
     action: 'realizar treinamento LGPD para equipes-chave'
   }
 ];
@@ -126,22 +129,20 @@ const initialAnswers = diagnosisQuestions.reduce((acc, question) => {
 
 const styles = {
   shell: {
-    minHeight: '100vh',
     display: 'grid',
     gridTemplateColumns: '292px 1fr',
     background:
       'radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 30%), linear-gradient(135deg, #f8fbff 0%, #f4f7fb 44%, #eef4ff 100%)',
     color: '#101828',
-    fontFamily: 'Inter, Poppins, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    fontFamily: 'Inter, Poppins, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    borderRadius: 16,
+    overflow: 'hidden',
+    border: '1px solid rgba(226, 232, 240, 0.92)'
   },
   sidebar: {
-    minHeight: '100vh',
     padding: '28px 22px',
     borderRight: '1px solid rgba(148, 163, 184, 0.24)',
-    background: 'rgba(255, 255, 255, 0.78)',
-    backdropFilter: 'blur(18px)',
-    position: 'sticky',
-    top: 0
+    background: 'rgba(255, 255, 255, 0.78)'
   },
   brand: {
     display: 'flex',
@@ -655,6 +656,7 @@ function governanceDescription(option) {
 }
 
 function App() {
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
   const [company, setCompany] = useState({
     nomeEmpresa: '',
@@ -668,6 +670,86 @@ function App() {
   const [newArea, setNewArea] = useState('');
   const [governance, setGovernance] = useState('Sem estrutura de governança');
   const [answers, setAnswers] = useState(initialAnswers);
+  const { empresaSelecionada } = useEmpresaContext();
+  const [carregandoProgresso, setCarregandoProgresso] = useState(true);
+  const [salvandoProgresso, setSalvandoProgresso] = useState(false);
+  const [concluindo, setConcluindo] = useState(false);
+  const [resultadoConclusao, setResultadoConclusao] = useState(null);
+
+  useEffect(() => {
+    if (!empresaSelecionada) {
+      setCarregandoProgresso(false);
+      return;
+    }
+
+    let ativo = true;
+    async function carregarProgresso() {
+      setCarregandoProgresso(true);
+      try {
+        const resp = await api.get('/onboarding', { params: { empresa_id: empresaSelecionada } });
+        const dados = resp.data;
+        if (!ativo || !dados?.respostas) return;
+
+        const salvo = dados.respostas;
+        if (salvo.company) setCompany(salvo.company);
+        if (salvo.areas) setAreas(salvo.areas);
+        if (salvo.selectedAreas) setSelectedAreas(salvo.selectedAreas);
+        if (salvo.governance) setGovernance(salvo.governance);
+        if (salvo.answers) setAnswers(salvo.answers);
+
+        const indiceEtapa = steps.findIndex((step) => step.id === dados.etapa_atual);
+        if (indiceEtapa >= 0 && dados.onboarding_status !== 'CONCLUIDO') {
+          setCurrentStep(indiceEtapa);
+        }
+      } catch (err) {
+        console.error('Erro ao carregar progresso do onboarding', err);
+      } finally {
+        if (ativo) setCarregandoProgresso(false);
+      }
+    }
+
+    carregarProgresso();
+    return () => {
+      ativo = false;
+    };
+  }, [empresaSelecionada]);
+
+  async function salvarProgresso(proximaEtapaId) {
+    if (!empresaSelecionada) return;
+    setSalvandoProgresso(true);
+    try {
+      await api.put('/onboarding', {
+        empresa_id: empresaSelecionada,
+        etapa_atual: proximaEtapaId,
+        respostas: { company, areas, selectedAreas, governance, answers }
+      });
+    } catch (err) {
+      console.error('Erro ao salvar progresso do onboarding', err);
+    } finally {
+      setSalvandoProgresso(false);
+    }
+  }
+
+  async function concluirOnboarding() {
+    if (!empresaSelecionada) {
+      setCurrentStep((previous) => Math.min(previous + 1, steps.length - 1));
+      return;
+    }
+    setConcluindo(true);
+    try {
+      const resp = await api.post('/onboarding/concluir', {
+        empresa_id: empresaSelecionada,
+        respostas: { company, areas, selectedAreas, governance, answers }
+      });
+      setResultadoConclusao(resp.data);
+      window.dispatchEvent(new Event('onboarding:atualizado'));
+    } catch (err) {
+      console.error('Erro ao concluir onboarding', err);
+    } finally {
+      setConcluindo(false);
+      setCurrentStep((previous) => Math.min(previous + 1, steps.length - 1));
+    }
+  }
 
   const answeredCount = useMemo(
     () => Object.values(answers).filter((answer) => answer !== null).length,
@@ -739,7 +821,13 @@ function App() {
   }
 
   function goNext() {
+    if (currentStep === steps.length - 2) {
+      concluirOnboarding();
+      return;
+    }
+    const proximaEtapa = steps[Math.min(currentStep + 1, steps.length - 1)];
     setCurrentStep((previous) => Math.min(previous + 1, steps.length - 1));
+    salvarProgresso(proximaEtapa.id);
   }
 
   function goPrevious() {
@@ -922,7 +1010,7 @@ function App() {
                     }}
                     onClick={() => setAnswer(question.id, true)}
                   >
-                    YES
+                    SIM
                   </button>
                   <button
                     type="button"
@@ -932,7 +1020,7 @@ function App() {
                     }}
                     onClick={() => setAnswer(question.id, false)}
                   >
-                    NO
+                    NÃO
                   </button>
                 </span>
               </div>
@@ -970,17 +1058,20 @@ function App() {
       {
         index: '01',
         title: 'Criar usuários',
-        description: 'Convide responsáveis por governança, áreas de negócio e execução das ações.'
+        description: 'Convide responsáveis por governança, áreas de negócio e execução das ações.',
+        to: '/usuarios'
       },
       {
         index: '02',
-        title: 'Visualizar Plano Ação de Adequação LGPD',
-        description: 'Acompanhe as ações geradas, prioridades e responsáveis no módulo AÇÕES.'
+        title: 'Visualizar Projeto Adequação LGPD',
+        description: 'Acompanhe as ações geradas, prioridades e responsáveis no módulo AÇÕES.',
+        to: '/projetos-acoes'
       },
       {
         index: '03',
         title: 'Visualizar o Treinamento Rápido sobre nossa metodologia',
-        description: 'Alinhe o time sobre a forma de trabalho antes da primeira rodada operacional.'
+        description: 'Alinhe o time sobre a forma de trabalho antes da primeira rodada operacional.',
+        to: '/capacitacao'
       }
     ];
 
@@ -989,9 +1080,10 @@ function App() {
         <p style={styles.eyebrow}>Onboarding concluído</p>
         <h2 style={styles.finishTitle}>🎉 Sua adequação já começou!</h2>
         <p style={styles.finishText}>
-          A empresa iniciou sua jornada LGPD com score de {score}% e {generatedActions.length} ação
-          {generatedActions.length === 1 ? '' : 'es'} pronta{generatedActions.length === 1 ? '' : 's'} para execução no
-          módulo AÇÕES.
+          {resultadoConclusao?.parecer ??
+            `A empresa iniciou sua jornada LGPD com score de ${score}% e ${generatedActions.length} ação${
+              generatedActions.length === 1 ? '' : 'es'
+            } pronta${generatedActions.length === 1 ? '' : 's'} para execução no módulo AÇÕES.`}
         </p>
 
         <div style={{ ...styles.statGrid, maxWidth: 520, margin: '0 auto 22px' }}>
@@ -1016,6 +1108,7 @@ function App() {
               <button
                 key={step.title}
                 type="button"
+                onClick={() => navigate(step.to)}
                 style={{
                   ...styles.nextStepCard,
                   ...(index === 0 ? styles.primaryButton : {})
@@ -1128,6 +1221,23 @@ function App() {
           </div>
         </div>
 
+        {!carregandoProgresso && !empresaSelecionada ? (
+          <div
+            style={{
+              background: '#fff4e5',
+              border: '1px solid #f5b26b',
+              borderRadius: 12,
+              padding: '12px 16px',
+              marginBottom: 16,
+              color: '#8a5a1f',
+              fontSize: 13
+            }}
+          >
+            Nenhuma empresa selecionada. Suas respostas não serão salvas até que uma empresa esteja vinculada ao seu
+            usuário — fale com um administrador ou selecione uma empresa pelo menu do seu usuário.
+          </div>
+        ) : null}
+
         <section style={styles.headerCard}>
           <div style={styles.headerGlow} />
           <div style={{ position: 'relative' }}>
@@ -1149,9 +1259,9 @@ function App() {
                 type="button"
                 style={{ ...styles.button, ...styles.primaryButton }}
                 onClick={goNext}
-                disabled={currentStep === steps.length - 1}
+                disabled={currentStep === steps.length - 1 || salvandoProgresso || concluindo}
               >
-                {currentStep === steps.length - 2 ? 'Finalizar' : 'Continuar'}
+                {concluindo ? 'Concluindo...' : currentStep === steps.length - 2 ? 'Finalizar' : 'Continuar'}
               </button>
             </div>
           </div>
@@ -1170,11 +1280,11 @@ function App() {
               <div style={styles.statGrid}>
                 <div style={styles.stat}>
                   <span style={styles.statValue}>{yesCount}</span>
-                  <span style={styles.statLabel}>YES</span>
+                  <span style={styles.statLabel}>SIM</span>
                 </div>
                 <div style={styles.stat}>
                   <span style={styles.statValue}>{noCount}</span>
-                  <span style={styles.statLabel}>NO</span>
+                  <span style={styles.statLabel}>NÃO</span>
                 </div>
                 <div style={styles.stat}>
                   <span style={styles.statValue}>{answeredCount}</span>

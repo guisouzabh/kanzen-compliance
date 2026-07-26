@@ -9,7 +9,6 @@ import {
 } from '@ant-design/icons';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import OdinAssistant from '../components/OdinAssistant';
 
 const { Title, Text } = Typography;
 const { TabPane } = Tabs;
@@ -17,8 +16,8 @@ const { TabPane } = Tabs;
 interface Turma {
   id: number;
   tema: string;
-  plano_id: number;
-  nome_plano: string;
+  projeto_id: number;
+  nome_projeto: string;
   empresa_nome: string;
   modalidade: string;
   instrutor: string | null;
@@ -87,7 +86,6 @@ export default function TurmaDetalhe() {
   const [modalImport, setModalImport] = useState(false);
   const [modalMaterial, setModalMaterial] = useState(false);
   const [modalClonar, setModalClonar] = useState(false);
-  const [bannerOdinFechado, setBannerOdinFechado] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [csvLinhas, setCsvLinhas] = useState<any[]>([]);
 
@@ -285,30 +283,16 @@ export default function TurmaDetalhe() {
 
   return (
     <>
-      {!bannerOdinFechado ? (
-        <OdinAssistant
-          variant="banner"
-          onDismissBanner={() => setBannerOdinFechado(true)}
-          context={{ tela: 'capacitacao-turma-detalhe', turmaId: turmaId ?? null, totalParticipantes: participantes.length }}
-        />
-      ) : null}
-
       <Row align="middle" gutter={12} style={{ marginBottom: 16 }}>
         <Col>
-          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(`/capacitacao/${turma.plano_id}`)} />
+          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(`/capacitacao/${turma.projeto_id}`)} />
         </Col>
         <Col flex={1}>
           <Title level={4} style={{ margin: 0 }}>{turma.tema}</Title>
-          <Text type="secondary">{turma.nome_plano} — {turma.empresa_nome}</Text>
+          <Text type="secondary">{turma.nome_projeto} — {turma.empresa_nome}</Text>
         </Col>
         <Col>
           <Space>
-            {bannerOdinFechado ? (
-              <OdinAssistant
-                variant="compact"
-                context={{ tela: 'capacitacao-turma-detalhe', turmaId: turmaId ?? null, totalParticipantes: participantes.length }}
-              />
-            ) : null}
             <Button icon={<ReloadOutlined />} onClick={() => carregar()} />
             <Tag color={turma.status === 'EM_ANDAMENTO' ? 'processing' : 'default'}>{turma.status}</Tag>
             {linkPublico && (

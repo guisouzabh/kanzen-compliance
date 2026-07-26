@@ -32,11 +32,11 @@ export async function listarAtividadesService(
 export async function listarAtividadesDeAcoesPorEmpresaService(
   tenantId: number,
   empresaId: number
-): Promise<Array<Atividade & { acao_plano_id: number | null; acao_titulo: string }>> {
-  return tenantQuery<Atividade & { acao_plano_id: number | null; acao_titulo: string }>(
+): Promise<Array<Atividade & { acao_projeto_id: number | null; acao_titulo: string }>> {
+  return tenantQuery<Atividade & { acao_projeto_id: number | null; acao_titulo: string }>(
     tenantId,
     `
-      SELECT a.*, u.nome AS responsavel_nome, m.plano_id AS acao_plano_id, m.acao AS acao_titulo
+      SELECT a.*, u.nome AS responsavel_nome, m.projeto_id AS acao_projeto_id, m.acao AS acao_titulo
         FROM atividades a
         JOIN matriz_acoes m ON m.id = a.origem_id AND m.tenant_id = a.tenant_id
         LEFT JOIN usuarios u ON u.id = a.responsavel_id AND u.tenant_id = a.tenant_id
@@ -81,9 +81,9 @@ export async function criarAtividadeService(
     tenantId,
     `
       INSERT INTO atividades (
-        tenant_id, origem_typ, origem_id, titulo, descricao, status, prazo, data_conclusao, responsavel_id
+        tenant_id, origem_typ, origem_id, titulo, descricao, status, problema, prazo, data_conclusao, responsavel_id
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
     [
       origemTyp,
@@ -91,6 +91,7 @@ export async function criarAtividadeService(
       dados.titulo,
       dados.descricao ?? null,
       status,
+      dados.problema ?? false,
       dados.prazo ?? null,
       dataConclusao,
       dados.responsavel_id ?? null
@@ -136,6 +137,7 @@ export async function atualizarAtividadeService(
              titulo = ?,
              descricao = ?,
              status = ?,
+             problema = ?,
              prazo = ?,
              responsavel_id = ?
        WHERE tenant_id = ? AND id = ?
@@ -146,6 +148,7 @@ export async function atualizarAtividadeService(
       dados.titulo,
       dados.descricao ?? null,
       status,
+      dados.problema ?? false,
       dados.prazo ?? null,
       dados.responsavel_id ?? null,
       tenantId,

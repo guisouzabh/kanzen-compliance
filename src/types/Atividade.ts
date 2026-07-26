@@ -8,6 +8,7 @@ export interface Atividade {
   titulo: string;
   descricao?: string | null;
   status?: AtividadeStatus;
+  problema?: boolean;
   prazo?: Date | string | null;
   data_conclusao?: Date | string | null;
   responsavel_id?: number | null;

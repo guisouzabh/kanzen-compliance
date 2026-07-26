@@ -30,8 +30,8 @@ import DiagnosticoLgpd from './pages/DiagnosticoLgpd';
 import NovoRequisito from './pages/NovoRequisito';
 import MatrizAcoes from './pages/MatrizAcoes';
 import MatrizAcoesKanban from './pages/MatrizAcoesKanban';
-import PlanosAcoes from './pages/PlanosAcoes';
-import PlanoAcoesDetalhe from './pages/PlanoAcoesDetalhe';
+import ProjetosAcoes from './pages/ProjetosAcoes';
+import ProjetoAcoesDetalhe from './pages/ProjetoAcoesDetalhe';
 import MeuPerfil from './pages/MeuPerfil';
 import ModuloPlaceholder from './pages/ModuloPlaceholder';
 import AvaliacaoRisco from './pages/AvaliacaoRisco';
@@ -45,7 +45,6 @@ import Colaboradores from './pages/Colaboradores';
 import TreinamentoPublico from './pages/TreinamentoPublico';
 import CentralPrivacidadePrototype from './prototipos/central-privacidade';
 import IncidenteSegurancaPrototype from '../prototipo/IncidenteSeguranca';
-import OnboardingPrototype from '../prototipo/onboarding/App.jsx';
 import { EmpresaProvider } from './contexts/EmpresaContext';
 import MainLayout from './layouts/MainLayout';
 import RequireAuth from './components/RequireAuth';
@@ -55,6 +54,7 @@ import './index.css';
 const PrototipoInventario = React.lazy(() => import('../prototipo/inventario'));
 const PrototipoOrigensColeta = React.lazy(() => import('../prototipo/inventario/origens-coleta'));
 const GestaoRiscosPrototipo = React.lazy(() => import('../prototipo/gestaoriscos'));
+const OnboardingLgpd = React.lazy(() => import('../prototipo/onboarding/App.jsx'));
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -126,6 +126,14 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               />
 
               <Route element={<RequireAuth />}>
+                <Route
+                  path="/onboarding-lgpd"
+                  element={
+                    <React.Suspense fallback={null}>
+                      <OnboardingLgpd />
+                    </React.Suspense>
+                  }
+                />
                 <Route element={<MainLayout />}>
                   <Route path="/home" element={<Home />} />
                   <Route path="/atividades" element={<Atividades />} />
@@ -172,8 +180,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                   <Route path="/processos" element={<Processos />} />
                   <Route path="/lgpd-mapa" element={<Navigate to="/inventario-dados/prototipo" replace />} />
 
-                  <Route path="/planos-acoes" element={<PlanosAcoes />} />
-                  <Route path="/planos-acoes/:id" element={<PlanoAcoesDetalhe />} />
+                  <Route path="/projetos-acoes" element={<ProjetosAcoes />} />
+                  <Route path="/projetos-acoes/:id" element={<ProjetoAcoesDetalhe />} />
                   <Route path="/matriz-acoes" element={<MatrizAcoes />} />
                   <Route path="/matriz-acoes-kanban" element={<MatrizAcoesKanban />} />
 
@@ -219,7 +227,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                   <Route element={<RequireAuth allowedRoles={['ADMIN_MESTRE', 'ADMIN', 'USUARIO', 'GESTOR']} />}>
                     <Route path="/prototipos/central-privacidade" element={<CentralPrivacidadePrototype />} />
                     <Route path="/prototipos/incidente-seguranca" element={<IncidenteSegurancaPrototype />} />
-                    <Route path="/prototipo/onboarding" element={<OnboardingPrototype />} />
                   </Route>
 
                   <Route element={<RequireAuth allowedRoles={['ADMIN_MESTRE']} />}>

@@ -99,7 +99,6 @@ export async function salvarAvaliacaoRiscoService(
           responsavel_anterior, alterado_por_usuario_id, motivo_alteracao)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        tenantId,
         existente.id,
         existente.probabilidade,
         existente.impacto,
@@ -115,7 +114,8 @@ export async function salvarAvaliacaoRiscoService(
     await tenantExecute(
       tenantId,
       `UPDATE avaliacao_risco
-       SET probabilidade = ?, impacto = ?, nivel_risco = ?,
+       SET tenant_id = ?,
+           probabilidade = ?, impacto = ?, nivel_risco = ?,
            justificativa = ?, medidas_mitigatorias = ?,
            responsavel_risco = ?, avaliado_por_usuario_id = ?,
            versao = versao + 1, updated_at = NOW()
@@ -145,7 +145,6 @@ export async function salvarAvaliacaoRiscoService(
         justificativa, medidas_mitigatorias, responsavel_risco, avaliado_por_usuario_id, versao)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
     [
-      tenantId,
       dados.inventario_id,
       dados.probabilidade,
       dados.impacto,

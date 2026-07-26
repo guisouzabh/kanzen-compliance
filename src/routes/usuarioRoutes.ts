@@ -7,7 +7,9 @@ import {
   criarUsuario,
   obterMeuPerfil,
   atualizarMeuPerfil,
-  trocarMinhaSenha
+  trocarMinhaSenha,
+  listarMinhasEmpresas,
+  trocarMinhaEmpresa
 } from '../controllers/usuarioController';
 
 const router = Router();
@@ -17,6 +19,8 @@ router.use(authMiddleware);
 router.get('/usuarios/me', asyncHandler(obterMeuPerfil));
 router.put('/usuarios/me', asyncHandler(atualizarMeuPerfil));
 router.post('/usuarios/me/trocar-senha', asyncHandler(trocarMinhaSenha));
+router.get('/usuarios/me/empresas', asyncHandler(listarMinhasEmpresas));
+router.post('/usuarios/me/trocar-empresa', asyncHandler(trocarMinhaEmpresa));
 
 router.get('/usuarios', asyncHandler(listarUsuarios));
 router.post('/usuarios', requireRoles(['GESTOR']), asyncHandler(criarUsuario));

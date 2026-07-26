@@ -18,7 +18,6 @@ import {
 import { PlusOutlined, ReloadOutlined, SaveOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import api from '../services/api';
 import type { InventarioDado, CategoriaDado } from '../types/Inventario';
-import OdinAssistant from '../components/OdinAssistant';
 
 type InventarioFormValues = {
   categoria_id?: number;
@@ -62,7 +61,6 @@ function InventarioDados() {
   const [salvando, setSalvando] = useState(false);
   const [modalAberta, setModalAberta] = useState(false);
   const [editandoId, setEditandoId] = useState<number | null>(null);
-  const [bannerOdinFechado, setBannerOdinFechado] = useState(false);
   const [form] = Form.useForm<InventarioFormValues>();
   const estaEditando = editandoId !== null;
   const [categorias, setCategorias] = useState<CategoriaDado[]>([]);
@@ -491,19 +489,8 @@ function InventarioDados() {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      {!bannerOdinFechado ? (
-        <OdinAssistant
-          variant="banner"
-          onDismissBanner={() => setBannerOdinFechado(true)}
-          context={{ tela: 'inventario-dados', totalRegistros: lista.length }}
-        />
-      ) : null}
-
       <Flex align="center" justify="flex-end">
         <Space>
-          {bannerOdinFechado ? (
-            <OdinAssistant variant="compact" context={{ tela: 'inventario-dados', totalRegistros: lista.length }} />
-          ) : null}
           <Button icon={<ReloadOutlined />} onClick={() => carregarDados(true)} />
           <Button
             type="primary"

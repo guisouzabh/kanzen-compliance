@@ -22,7 +22,6 @@ import {
   message
 } from 'antd';
 import {
-  CloseOutlined,
   DeleteOutlined,
   EditOutlined,
   EyeOutlined,
@@ -289,7 +288,6 @@ function DocumentosEmpresa() {
   const [arquivoEmEdicao, setArquivoEmEdicao] = useState<DocumentoArquivo | null>(null);
   const [onlyofficePayload, setOnlyofficePayload] = useState<OnlyofficeConfigResponse | null>(null);
   const [editorOnlyofficeFullscreen, setEditorOnlyofficeFullscreen] = useState(false);
-  const [bannerOdinFechado, setBannerOdinFechado] = useState(false);
   const [drawerOdinAberto, setDrawerOdinAberto] = useState(false);
   const [odinModoGeracao, setOdinModoGeracao] = useState<OdinModoGeracao>('TOTAL');
   const [odinExcluirExistentes, setOdinExcluirExistentes] = useState(true);
@@ -840,35 +838,18 @@ function DocumentosEmpresa() {
     message.success(`Fluxo iniciado com ${odinSelecionados.length} documento(s) selecionado(s).`);
   }
 
-  function handleOdinHelp() {
-    const contextoOdin = {
-      rota: location.pathname,
-      empresaSelecionadaId: empresaSelecionada ?? null,
-      totalDocumentosVisiveis: documentosVisiveis.length,
-      documentoComArquivosAbertoId: documentoArquivosAtual?.id ?? null,
-      timestamp: new Date().toISOString()
-    };
-
-    window.dispatchEvent(new CustomEvent('odin:help-requested', { detail: contextoOdin }));
-    setDrawerOdinAberto(true);
-  }
+  useEffect(() => {
+    function handleOdinHelpRequested(event: Event) {
+      event.preventDefault();
+      setDrawerOdinAberto(true);
+    }
+    window.addEventListener('odin:help-requested', handleOdinHelpRequested);
+    return () => window.removeEventListener('odin:help-requested', handleOdinHelpRequested);
+  }, []);
 
   const disableNovo = !empresas.length || !documentosRegulatorios.length;
   const acoesListaDocumentos = (
     <Space>
-      {bannerOdinFechado ? (
-        <Button
-          className="odin-help-button"
-          onClick={handleOdinHelp}
-          icon={
-            <span className="odin-help-logo-shell">
-              <img src={odinLogo} alt="Odin" className="odin-help-logo" />
-            </span>
-          }
-        >
-          Odin, Help me!
-        </Button>
-      ) : null}
       <Button icon={<ReloadOutlined />} onClick={() => carregarDados(true)} />
       <Button
         type="primary"
@@ -883,37 +864,6 @@ function DocumentosEmpresa() {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      {!bannerOdinFechado ? (
-        <Flex className="odin-help-wrap" align="center" justify="space-between" gap={12} wrap>
-          <Space direction="vertical" size={0}>
-            <Typography.Text className="odin-help-kicker">Odin! Seu assistente IA</Typography.Text>
-            <Typography.Text className="odin-help-caption">
-              Vamos começar? Iremos ajudar com seus documentos.
-            </Typography.Text>
-          </Space>
-          <Space>
-            <Button
-              className="odin-help-button"
-              onClick={handleOdinHelp}
-              icon={
-                <span className="odin-help-logo-shell">
-                  <img src={odinLogo} alt="Odin" className="odin-help-logo" />
-                </span>
-              }
-            >
-              Odin, Help me!
-            </Button>
-            <Button
-              type="text"
-              aria-label="Fechar assistente Odin"
-              icon={<CloseOutlined />}
-              onClick={() => setBannerOdinFechado(true)}
-              className="odin-help-dismiss"
-            />
-          </Space>
-        </Flex>
-      ) : null}
-
       {disableNovo && !carregando && !carregandoEmpresas ? (
         <Card title="Lista de documentos" extra={acoesListaDocumentos}>
           <Empty description="Cadastre empresas e documentos regulatórios antes de criar documentos" />

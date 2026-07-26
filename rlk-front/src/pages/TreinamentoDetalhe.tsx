@@ -9,12 +9,11 @@ import {
 } from '@ant-design/icons';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import OdinAssistant from '../components/OdinAssistant';
 
 const { Title, Text, Paragraph } = Typography;
 const { TabPane } = Tabs;
 
-interface Plano {
+interface Projeto {
   id: number;
   nome: string;
   empresa_id: number;
@@ -66,7 +65,7 @@ export default function TreinamentoDetalhe() {
   const navigate = useNavigate();
   const { message } = App.useApp();
 
-  const [plano, setPlano] = useState<Plano | null>(null);
+  const [projeto, setProjeto] = useState<Projeto | null>(null);
   const [config, setConfig] = useState<Config | null>(null);
   const [materiais, setMateriais] = useState<Material[]>([]);
   const [perguntas, setPerguntas] = useState<Pergunta[]>([]);
@@ -81,7 +80,6 @@ export default function TreinamentoDetalhe() {
   const [modalMaterial, setModalMaterial] = useState(false);
   const [modalPergunta, setModalPergunta] = useState(false);
   const [modalTurma, setModalTurma] = useState(false);
-  const [bannerOdinFechado, setBannerOdinFechado] = useState(false);
   const [editandoMaterial, setEditandoMaterial] = useState<Material | null>(null);
   const [editandoPergunta, setEditandoPergunta] = useState<Pergunta | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -93,25 +91,25 @@ export default function TreinamentoDetalhe() {
   const carregar = useCallback(async () => {
     setLoading(true);
     try {
-      const [planoRes, matRes, quizRes, turmaRes] = await Promise.all([
+      const [projetoRes, matRes, quizRes, turmaRes] = await Promise.all([
         api.get(`/treinamentos/${id}`),
         api.get(`/treinamentos/${id}/materiais`),
         api.get(`/treinamentos/${id}/quiz/perguntas`),
         api.get(`/treinamentos/${id}/turmas`)
       ]);
-      setPlano(planoRes.data);
-      setConfig(planoRes.data.config);
+      setProjeto(projetoRes.data);
+      setConfig(projetoRes.data.config);
       setMateriais(matRes.data);
       setPerguntas(quizRes.data);
       setTurmas(turmaRes.data);
-      if (planoRes.data.config) {
+      if (projetoRes.data.config) {
         configForm.setFieldsValue({
-          quiz_habilitado: !!planoRes.data.config.quiz_habilitado,
-          nota_minima: planoRes.data.config.nota_minima,
-          max_tentativas: planoRes.data.config.max_tentativas,
-          tipo_identificador: planoRes.data.config.tipo_identificador,
-          label_identificador: planoRes.data.config.label_identificador,
-          link_publico_habilitado: !!planoRes.data.config.link_publico_habilitado
+          quiz_habilitado: !!projetoRes.data.config.quiz_habilitado,
+          nota_minima: projetoRes.data.config.nota_minima,
+          max_tentativas: projetoRes.data.config.max_tentativas,
+          tipo_identificador: projetoRes.data.config.tipo_identificador,
+          label_identificador: projetoRes.data.config.label_identificador,
+          link_publico_habilitado: !!projetoRes.data.config.link_publico_habilitado
         });
       }
     } catch {
@@ -219,7 +217,7 @@ export default function TreinamentoDetalhe() {
   const criarTurma = async (valores: any) => {
     setSalvando(true);
     try {
-      await api.post(`/treinamentos/${id}/turmas`, { ...valores, empresa_id: plano?.empresa_id });
+      await api.post(`/treinamentos/${id}/turmas`, { ...valores, empresa_id: projeto?.empresa_id });
       message.success('Turma criada');
       setModalTurma(false);
       turmaForm.resetFields();
@@ -232,7 +230,7 @@ export default function TreinamentoDetalhe() {
   };
 
   if (loading) return <Spin style={{ display: 'block', margin: '80px auto' }} />;
-  if (!plano) return <Text>Treinamento não encontrado.</Text>;
+  if (!projeto) return <Text>Treinamento não encontrado.</Text>;
 
   const colMateriais = [
     { title: 'Título', dataIndex: 'titulo' },
@@ -277,32 +275,18 @@ export default function TreinamentoDetalhe() {
 
   return (
     <>
-      {!bannerOdinFechado ? (
-        <OdinAssistant
-          variant="banner"
-          onDismissBanner={() => setBannerOdinFechado(true)}
-          context={{ tela: 'capacitacao-treinamento-detalhe', treinamentoId: id ?? null, totalTurmas: turmas.length }}
-        />
-      ) : null}
-
       <Row align="middle" gutter={12} style={{ marginBottom: 16 }}>
         <Col><Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/capacitacao')} /></Col>
-        <Col flex={1}><Title level={4} style={{ margin: 0 }}>{plano.nome}</Title></Col>
+        <Col flex={1}><Title level={4} style={{ margin: 0 }}>{projeto.nome}</Title></Col>
         <Col>
           <Space>
-            {bannerOdinFechado ? (
-              <OdinAssistant
-                variant="compact"
-                context={{ tela: 'capacitacao-treinamento-detalhe', treinamentoId: id ?? null, totalTurmas: turmas.length }}
-              />
-            ) : null}
             <Button icon={<ReloadOutlined />} onClick={() => carregar()} />
-            <Tag color={plano.status === 'EM_ANDAMENTO' ? 'processing' : 'default'}>{plano.status.replace('_', ' ')}</Tag>
+            <Tag color={projeto.status === 'EM_ANDAMENTO' ? 'processing' : 'default'}>{projeto.status.replace('_', ' ')}</Tag>
           </Space>
         </Col>
       </Row>
 
-      <Text type="secondary">Empresa: {plano.empresa_nome}</Text>
+      <Text type="secondary">Empresa: {projeto.empresa_nome}</Text>
 
       <Divider style={{ margin: '12px 0' }} />
 
@@ -310,9 +294,9 @@ export default function TreinamentoDetalhe() {
         <TabPane tab="Dados Gerais" key="dados">
           <Card>
             <Row gutter={24}>
-              <Col span={12}><Text strong>Descrição:</Text><Paragraph>{plano.descricao ?? '—'}</Paragraph></Col>
-              <Col span={6}><Text strong>Início:</Text><Paragraph>{plano.data_inicio ?? '—'}</Paragraph></Col>
-              <Col span={6}><Text strong>Fim:</Text><Paragraph>{plano.data_fim ?? '—'}</Paragraph></Col>
+              <Col span={12}><Text strong>Descrição:</Text><Paragraph>{projeto.descricao ?? '—'}</Paragraph></Col>
+              <Col span={6}><Text strong>Início:</Text><Paragraph>{projeto.data_inicio ?? '—'}</Paragraph></Col>
+              <Col span={6}><Text strong>Fim:</Text><Paragraph>{projeto.data_fim ?? '—'}</Paragraph></Col>
             </Row>
           </Card>
         </TabPane>

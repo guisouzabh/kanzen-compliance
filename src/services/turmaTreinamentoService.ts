@@ -3,7 +3,7 @@ import { tenantExecute, tenantQuery } from '../db/tenantDb';
 import { pool } from '../config/db';
 import { AppError } from '../errors/AppError';
 import { TurmaTreinamento } from '../types/TurmaTreinamento';
-import { validarPlanoDoTenant } from './planoService';
+import { validarProjetoDoTenant } from './projetoService';
 
 function gerarSlug(): string {
   return crypto.randomBytes(6).toString('hex'); // 12 chars hex
@@ -20,7 +20,7 @@ async function validarResponsavel(tenantId: number, responsavelId: number) {
 
 export async function listarTurmasService(
   tenantId: number,
-  planoId: number
+  projetoId: number
 ): Promise<TurmaTreinamento[]> {
   return tenantQuery<TurmaTreinamento>(
     tenantId,
@@ -28,17 +28,17 @@ export async function listarTurmasService(
       SELECT t.*, u.nome AS responsavel_nome
         FROM turmas_treinamento t
         LEFT JOIN usuarios u ON u.id = t.responsavel_id AND u.tenant_id = t.tenant_id
-       WHERE t.tenant_id = ? AND t.plano_id = ?
+       WHERE t.tenant_id = ? AND t.projeto_id = ?
        ORDER BY t.id ASC
     `,
-    [planoId]
+    [projetoId]
   );
 }
 
 export async function obterTurmaPorIdService(
   id: number,
   tenantId: number,
-  planoId: number
+  projetoId: number
 ): Promise<TurmaTreinamento | null> {
   const rows = await tenantQuery<TurmaTreinamento>(
     tenantId,
@@ -46,9 +46,9 @@ export async function obterTurmaPorIdService(
       SELECT t.*, u.nome AS responsavel_nome
         FROM turmas_treinamento t
         LEFT JOIN usuarios u ON u.id = t.responsavel_id AND u.tenant_id = t.tenant_id
-       WHERE t.tenant_id = ? AND t.plano_id = ? AND t.id = ?
+       WHERE t.tenant_id = ? AND t.projeto_id = ? AND t.id = ?
     `,
-    [planoId, id]
+    [projetoId, id]
   );
   return rows[0] ?? null;
 }
@@ -56,9 +56,9 @@ export async function obterTurmaPorIdService(
 export async function criarTurmaService(
   dados: TurmaTreinamento,
   tenantId: number,
-  planoId: number
+  projetoId: number
 ): Promise<TurmaTreinamento> {
-  await validarPlanoDoTenant(tenantId, planoId, 'TREINAMENTO');
+  await validarProjetoDoTenant(tenantId, projetoId, 'TREINAMENTO');
   if (dados.responsavel_id) {
     await validarResponsavel(tenantId, dados.responsavel_id);
   }
@@ -69,12 +69,12 @@ export async function criarTurmaService(
     tenantId,
     `
       INSERT INTO turmas_treinamento
-        (tenant_id, plano_id, empresa_id, tema, instrutor, modalidade, data_inicio, data_fim,
+        (tenant_id, projeto_id, empresa_id, tema, instrutor, modalidade, data_inicio, data_fim,
          carga_horaria, local_realizacao, status, slug, prazo_conclusao, created_by_usuario_id, responsavel_id)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `,
     [
-      planoId,
+      projetoId,
       dados.empresa_id,
       dados.tema,
       dados.instrutor ?? null,
@@ -92,7 +92,7 @@ export async function criarTurmaService(
   );
 
   const id = (result as any).insertId;
-  const criada = await obterTurmaPorIdService(id, tenantId, planoId);
+  const criada = await obterTurmaPorIdService(id, tenantId, projetoId);
   return criada!;
 }
 
@@ -100,9 +100,9 @@ export async function atualizarTurmaService(
   id: number,
   dados: TurmaTreinamento,
   tenantId: number,
-  planoId: number
+  projetoId: number
 ): Promise<TurmaTreinamento | null> {
-  await validarPlanoDoTenant(tenantId, planoId, 'TREINAMENTO');
+  await validarProjetoDoTenant(tenantId, projetoId, 'TREINAMENTO');
   if (dados.responsavel_id) {
     await validarResponsavel(tenantId, dados.responsavel_id);
   }
@@ -123,7 +123,7 @@ export async function atualizarTurmaService(
              status           = ?,
              prazo_conclusao  = ?,
              responsavel_id   = ?
-       WHERE tenant_id = ? AND plano_id = ? AND id = ?
+       WHERE tenant_id = ? AND projeto_id = ? AND id = ?
     `,
     [
       dados.empresa_id,
@@ -138,7 +138,7 @@ export async function atualizarTurmaService(
       dados.prazo_conclusao ?? null,
       dados.responsavel_id ?? null,
       tenantId,
-      planoId,
+      projetoId,
       id
     ]
   );
@@ -146,18 +146,18 @@ export async function atualizarTurmaService(
   const { affectedRows } = result as any;
   if (!affectedRows) return null;
 
-  return obterTurmaPorIdService(id, tenantId, planoId);
+  return obterTurmaPorIdService(id, tenantId, projetoId);
 }
 
 export async function deletarTurmaService(
   id: number,
   tenantId: number,
-  planoId: number
+  projetoId: number
 ): Promise<boolean> {
   const result = await tenantExecute(
     tenantId,
-    'DELETE FROM turmas_treinamento WHERE tenant_id = ? AND plano_id = ? AND id = ?',
-    [planoId, id]
+    'DELETE FROM turmas_treinamento WHERE tenant_id = ? AND projeto_id = ? AND id = ?',
+    [projetoId, id]
   );
   return (result as any).affectedRows > 0;
 }
@@ -182,11 +182,11 @@ export async function clonarTurmaService(
   const result = await tenantExecute(
     tenantId,
     `INSERT INTO turmas_treinamento
-       (tenant_id, plano_id, empresa_id, tema, instrutor, modalidade, data_inicio, data_fim,
+       (tenant_id, projeto_id, empresa_id, tema, instrutor, modalidade, data_inicio, data_fim,
         carga_horaria, local_realizacao, status, slug, prazo_conclusao, responsavel_id)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'AGENDADA', ?, ?, ?)`,
     [
-      original.plano_id,
+      original.projeto_id,
       original.empresa_id,
       novoTema,
       original.instrutor ?? null,
@@ -221,6 +221,6 @@ export async function clonarTurmaService(
     [novaId, tenantId, turmaId]
   );
 
-  const nova = await obterTurmaPorIdService(novaId, tenantId, original.plano_id);
+  const nova = await obterTurmaPorIdService(novaId, tenantId, original.projeto_id);
   return nova!;
 }

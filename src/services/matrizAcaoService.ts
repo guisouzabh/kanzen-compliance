@@ -1,13 +1,15 @@
 import { tenantExecute, tenantQuery } from '../db/tenantDb';
 import { AppError } from '../errors/AppError';
 import { MatrizAcao } from '../types/MatrizAcao';
+import { Atividade } from '../types/Atividade';
 import { buscarTagsMap, deletarTags, salvarTags } from './tagService';
+import { listarAtividadesService, criarAtividadeService } from './atividadeService';
 
 const TAG_ENTITY_MATRIZ_ACAO = 'MATRIZ_ACAO';
 
 interface MatrizAcaoFilters {
   empresaId?: number;
-  planoId?: number;
+  projetoId?: number;
   origemTyp?: string;
   origemId?: number;
   status?: string;
@@ -47,9 +49,9 @@ export async function listarMatrizAcoesService(
     conditions.push('a.empresa_id = ?');
     params.push(filters.empresaId);
   }
-  if (filters.planoId) {
-    conditions.push('a.plano_id = ?');
-    params.push(filters.planoId);
+  if (filters.projetoId) {
+    conditions.push('a.projeto_id = ?');
+    params.push(filters.projetoId);
   }
   if (filters.origemTyp) {
     conditions.push('a.origem_typ = ?');
@@ -168,7 +170,7 @@ export async function criarMatrizAcaoService(
       INSERT INTO matriz_acoes (
         tenant_id,
         empresa_id,
-        plano_id,
+        projeto_id,
         acao,
         objetivo,
         status,
@@ -186,7 +188,7 @@ export async function criarMatrizAcaoService(
     `,
     [
       acaoSemTags.empresa_id,
-      acaoSemTags.plano_id ?? null,
+      acaoSemTags.projeto_id ?? null,
       acaoSemTags.acao,
       acaoSemTags.objetivo ?? null,
       status,
@@ -247,7 +249,7 @@ export async function atualizarMatrizAcaoService(
                ELSE data_conclusao
              END,
              empresa_id = ?,
-             plano_id = ?,
+             projeto_id = ?,
              acao = ?,
              objetivo = ?,
              status = ?,
@@ -265,7 +267,7 @@ export async function atualizarMatrizAcaoService(
       status,
       status,
       acaoSemTags.empresa_id,
-      acaoSemTags.plano_id ?? null,
+      acaoSemTags.projeto_id ?? null,
       acaoSemTags.acao,
       acaoSemTags.objetivo ?? null,
       status,
@@ -287,6 +289,59 @@ export async function atualizarMatrizAcaoService(
 
   await salvarTags(tenantId, TAG_ENTITY_MATRIZ_ACAO, id, tags);
   return obterMatrizAcaoPorIdService(id, tenantId);
+}
+
+export async function duplicarMatrizAcaoService(
+  id: number,
+  tenantId: number
+): Promise<MatrizAcao | null> {
+  const original = await obterMatrizAcaoPorIdService(id, tenantId);
+  if (!original) return null;
+
+  const result = await tenantExecute(
+    tenantId,
+    `
+      INSERT INTO matriz_acoes (
+        tenant_id, empresa_id, projeto_id, acao, objetivo, status, prioridade, esforco,
+        prazo, status_prazo, origem, responsavel_id
+      )
+      VALUES (?, ?, ?, ?, ?, 'PLANEJADA', ?, ?, ?, 'NO_PRAZO', ?, ?)
+    `,
+    [
+      original.empresa_id,
+      original.projeto_id ?? null,
+      `${original.acao} (cópia)`,
+      original.objetivo ?? null,
+      original.prioridade ?? 3,
+      original.esforco ?? 3,
+      original.prazo ?? null,
+      `Duplicado da ação #${original.id}`,
+      original.responsavel_id ?? null
+    ]
+  );
+
+  const novoId = (result as any).insertId;
+
+  if (original.tags?.length) {
+    await salvarTags(tenantId, TAG_ENTITY_MATRIZ_ACAO, novoId, original.tags);
+  }
+
+  const atividades = await listarAtividadesService(tenantId, 'ACAO', id);
+  for (const atividade of atividades) {
+    const novaAtividade: Atividade = {
+      origem_typ: 'ACAO',
+      origem_id: novoId,
+      titulo: atividade.titulo,
+      descricao: atividade.descricao ?? null,
+      status: 'PLANEJADA',
+      problema: atividade.problema ?? false,
+      prazo: atividade.prazo ?? null,
+      responsavel_id: atividade.responsavel_id ?? null
+    };
+    await criarAtividadeService('ACAO', novoId, novaAtividade, tenantId);
+  }
+
+  return obterMatrizAcaoPorIdService(novoId, tenantId);
 }
 
 export async function deletarMatrizAcaoService(

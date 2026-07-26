@@ -5,17 +5,25 @@ import {
   Card,
   Empty,
   Flex,
+  Modal,
   Select,
   Space,
   Tag,
   Typography,
   message
 } from 'antd';
-import { AppstoreOutlined, ReloadOutlined, TableOutlined } from '@ant-design/icons';
+import {
+  AppstoreOutlined,
+  CopyOutlined,
+  ReloadOutlined,
+  TableOutlined,
+  UnorderedListOutlined
+} from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useEmpresaContext } from '../contexts/EmpresaContext';
+import AtividadesAcao from '../components/AtividadesAcao';
 
 interface MatrizAcao {
   id: number;
@@ -94,6 +102,8 @@ function MatrizAcoesKanban() {
   const [arrastandoId, setArrastandoId] = useState<number | null>(null);
   const [colunaAlvo, setColunaAlvo] = useState<string | null>(null);
   const [movendoId, setMovendoId] = useState<number | null>(null);
+  const [atividadesAcaoId, setAtividadesAcaoId] = useState<number | null>(null);
+  const [duplicandoId, setDuplicandoId] = useState<number | null>(null);
 
   const listaPorEmpresa = useMemo(() => {
     if (!empresaSelecionada) return [];
@@ -269,6 +279,19 @@ function MatrizAcoesKanban() {
     event.preventDefault();
     const acaoId = event.dataTransfer.getData('text/plain') || (arrastandoId ? String(arrastandoId) : '');
     await moverAcaoParaStatus(status, acaoId);
+  }
+
+  async function duplicarAcao(id: number) {
+    setDuplicandoId(id);
+    try {
+      const resp = await api.post(`/matriz-acoes/${id}/duplicar`);
+      setLista((prev) => [resp.data, ...prev]);
+      message.success('Ação duplicada com sucesso');
+    } catch (err: any) {
+      message.error(err?.response?.data?.erro || 'Erro ao duplicar ação');
+    } finally {
+      setDuplicandoId(null);
+    }
   }
 
   return (
@@ -477,6 +500,23 @@ function MatrizAcoesKanban() {
                             ) : null}
                             </Space>
                           </div>
+                          <Space style={{ marginTop: 8 }}>
+                            <Button
+                              icon={<UnorderedListOutlined />}
+                              size="small"
+                              onClick={() => setAtividadesAcaoId(item.id)}
+                            >
+                              Atividades
+                            </Button>
+                            <Button
+                              icon={<CopyOutlined />}
+                              size="small"
+                              loading={duplicandoId === item.id}
+                              onClick={() => duplicarAcao(item.id)}
+                            >
+                              Duplicar
+                            </Button>
+                          </Space>
                         </Card>
                       );
                     })}
@@ -491,6 +531,18 @@ function MatrizAcoesKanban() {
           <Empty description="Selecione uma empresa para visualizar o Kanban" />
         </Card>
       )}
+
+      <Modal
+        open={atividadesAcaoId !== null}
+        onCancel={() => setAtividadesAcaoId(null)}
+        footer={null}
+        title="Atividades da ação"
+        destroyOnClose
+      >
+        {atividadesAcaoId !== null ? (
+          <AtividadesAcao acaoId={atividadesAcaoId} usuarios={usuarios} />
+        ) : null}
+      </Modal>
     </Space>
   );
 }

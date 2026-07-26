@@ -12,7 +12,7 @@ export async function obterInfoTurmaPublicaService(slug: string) {
             ct.tipo_identificador, ct.label_identificador
        FROM turmas_treinamento t
        JOIN empresas e ON e.id = t.empresa_id
-       LEFT JOIN configuracoes_treinamento ct ON ct.plano_id = t.plano_id AND ct.tenant_id = t.tenant_id
+       LEFT JOIN configuracoes_treinamento ct ON ct.projeto_id = t.projeto_id AND ct.tenant_id = t.tenant_id
       WHERE t.slug = ?`,
     [slug]
   );
@@ -40,13 +40,13 @@ export async function identificarParticipanteService(
   dataNascimento: string
 ) {
   const [turmaRows]: any = await pool.query(
-    `SELECT t.id AS turma_id, t.plano_id, t.tenant_id, t.tema, t.prazo_conclusao,
+    `SELECT t.id AS turma_id, t.projeto_id, t.tenant_id, t.tema, t.prazo_conclusao,
             e.nome AS empresa_nome,
             ct.quiz_habilitado, ct.nota_minima, ct.max_tentativas,
             ct.label_identificador, ct.link_publico_habilitado
        FROM turmas_treinamento t
        JOIN empresas e ON e.id = t.empresa_id
-       LEFT JOIN configuracoes_treinamento ct ON ct.plano_id = t.plano_id AND ct.tenant_id = t.tenant_id
+       LEFT JOIN configuracoes_treinamento ct ON ct.projeto_id = t.projeto_id AND ct.tenant_id = t.tenant_id
       WHERE t.slug = ?`,
     [slug]
   );
@@ -97,13 +97,13 @@ export async function identificarParticipanteService(
 
 export async function obterParticipantePorMagicTokenService(token: string) {
   const [rows]: any = await pool.query(
-    `SELECT p.*, t.plano_id, t.tenant_id, t.tema, t.prazo_conclusao,
+    `SELECT p.*, t.projeto_id, t.tenant_id, t.tema, t.prazo_conclusao,
             e.nome AS empresa_nome,
             ct.quiz_habilitado, ct.nota_minima, ct.max_tentativas, ct.label_identificador
        FROM treinamento_participantes p
        JOIN turmas_treinamento t ON t.id = p.turma_id
        JOIN empresas e ON e.id = t.empresa_id
-       LEFT JOIN configuracoes_treinamento ct ON ct.plano_id = t.plano_id AND ct.tenant_id = t.tenant_id
+       LEFT JOIN configuracoes_treinamento ct ON ct.projeto_id = t.projeto_id AND ct.tenant_id = t.tenant_id
       WHERE p.magic_token = ?`,
     [token]
   );
@@ -119,7 +119,7 @@ export async function obterParticipantePorMagicTokenService(token: string) {
   const tenantId = row.tenant_id;
   const turma = {
     turma_id: row.turma_id,
-    plano_id: row.plano_id,
+    projeto_id: row.projeto_id,
     tema: row.tema,
     prazo_conclusao: row.prazo_conclusao,
     empresa_nome: row.empresa_nome,
@@ -146,14 +146,14 @@ export async function obterParticipantePorMagicTokenService(token: string) {
 // ─── Helper: monta payload retornado ao participante ─────────────────────────
 
 async function montarRespostaPublica(tenantId: number, turma: any, participante: TreinamentoParticipante) {
-  // Materiais do plano + extras da turma
-  const materiaisPlano = await tenantQuery<any>(
+  // Materiais do projeto + extras da turma
+  const materiaisProjeto = await tenantQuery<any>(
     tenantId,
     `SELECT tm.titulo, tm.tipo, tm.url, tm.ordem, 'PLANO' AS origem
        FROM treinamento_materiais tm
-      WHERE tm.tenant_id = ? AND tm.plano_id = ? AND tm.ativo = 1
+      WHERE tm.tenant_id = ? AND tm.projeto_id = ? AND tm.ativo = 1
       ORDER BY tm.ordem ASC`,
-    [turma.plano_id]
+    [turma.projeto_id]
   );
 
   const materiaisExtras = await tenantQuery<any>(
@@ -165,7 +165,7 @@ async function montarRespostaPublica(tenantId: number, turma: any, participante:
     [turma.turma_id]
   );
 
-  const materiais = [...materiaisPlano, ...materiaisExtras];
+  const materiais = [...materiaisProjeto, ...materiaisExtras];
 
   // Quiz (se habilitado e participante ainda pode tentar)
   let perguntas: TreinamentoQuizPergunta[] = [];
@@ -183,9 +183,9 @@ async function montarRespostaPublica(tenantId: number, turma: any, participante:
       tenantId,
       `SELECT id, pergunta, alternativas_json, ordem
          FROM treinamento_quiz_perguntas
-        WHERE tenant_id = ? AND plano_id = ? AND ativo = 1
+        WHERE tenant_id = ? AND projeto_id = ? AND ativo = 1
         ORDER BY ordem ASC`,
-      [turma.plano_id]
+      [turma.projeto_id]
     );
     perguntas = rows.map((r) => ({
       ...r,
@@ -221,11 +221,11 @@ async function montarRespostaPublica(tenantId: number, turma: any, participante:
 
 export async function confirmarConclusaoSemQuizService(participanteId: number) {
   const [rows]: any = await pool.query(
-    `SELECT p.tenant_id, p.status, t.plano_id,
+    `SELECT p.tenant_id, p.status, t.projeto_id,
             ct.quiz_habilitado
        FROM treinamento_participantes p
        JOIN turmas_treinamento t ON t.id = p.turma_id
-       LEFT JOIN configuracoes_treinamento ct ON ct.plano_id = t.plano_id AND ct.tenant_id = t.tenant_id
+       LEFT JOIN configuracoes_treinamento ct ON ct.projeto_id = t.projeto_id AND ct.tenant_id = t.tenant_id
       WHERE p.id = ?`,
     [participanteId]
   );
@@ -257,10 +257,10 @@ export async function confirmarConclusaoSemQuizService(participanteId: number) {
 export async function iniciarQuizService(participanteId: number) {
   const [rows]: any = await pool.query(
     `SELECT p.tenant_id, p.status, p.tentativas_realizadas,
-            t.plano_id, ct.max_tentativas, ct.nota_minima, ct.quiz_habilitado
+            t.projeto_id, ct.max_tentativas, ct.nota_minima, ct.quiz_habilitado
        FROM treinamento_participantes p
        JOIN turmas_treinamento t ON t.id = p.turma_id
-       LEFT JOIN configuracoes_treinamento ct ON ct.plano_id = t.plano_id AND ct.tenant_id = t.tenant_id
+       LEFT JOIN configuracoes_treinamento ct ON ct.projeto_id = t.projeto_id AND ct.tenant_id = t.tenant_id
       WHERE p.id = ?`,
     [participanteId]
   );
@@ -292,9 +292,9 @@ export async function iniciarQuizService(participanteId: number) {
     tenantId,
     `SELECT id, pergunta, alternativas_json, ordem
        FROM treinamento_quiz_perguntas
-      WHERE tenant_id = ? AND plano_id = ? AND ativo = 1
+      WHERE tenant_id = ? AND projeto_id = ? AND ativo = 1
       ORDER BY ordem ASC`,
-    [row.plano_id]
+    [row.projeto_id]
   );
 
   if (!perguntas.length) throw new AppError('Nenhuma pergunta cadastrada no quiz', 400);
@@ -341,11 +341,11 @@ export async function finalizarQuizService(
 ) {
   const [execRows]: any = await pool.query(
     `SELECT e.*, p.tenant_id, p.id AS part_id, p.status AS part_status,
-            t.plano_id, ct.nota_minima, ct.max_tentativas
+            t.projeto_id, ct.nota_minima, ct.max_tentativas
        FROM treinamento_execucoes e
        JOIN treinamento_participantes p ON p.id = e.participante_id
        JOIN turmas_treinamento t ON t.id = p.turma_id
-       LEFT JOIN configuracoes_treinamento ct ON ct.plano_id = t.plano_id AND ct.tenant_id = t.tenant_id
+       LEFT JOIN configuracoes_treinamento ct ON ct.projeto_id = t.projeto_id AND ct.tenant_id = t.tenant_id
       WHERE e.id = ?`,
     [execucaoId]
   );
@@ -361,8 +361,8 @@ export async function finalizarQuizService(
     tenantId,
     `SELECT id, alternativas_json
        FROM treinamento_quiz_perguntas
-      WHERE tenant_id = ? AND plano_id = ? AND ativo = 1`,
-    [exec.plano_id]
+      WHERE tenant_id = ? AND projeto_id = ? AND ativo = 1`,
+    [exec.projeto_id]
   );
 
   const gabarito = new Map<number, number>();
@@ -403,9 +403,9 @@ export async function finalizarQuizService(
   await tenantExecute(
     tenantId,
     `UPDATE treinamento_execucoes
-        SET status = 'FINALIZADA', nota = ?, total_acertos = ?, finalizado_em = NOW()
+        SET tenant_id = ?, status = 'FINALIZADA', nota = ?, total_acertos = ?, finalizado_em = NOW()
       WHERE tenant_id = ? AND id = ?`,
-    [notaFinal, acertos, execucaoId]
+    [notaFinal, acertos, tenantId, execucaoId]
   );
 
   // Determinar novo status do participante
@@ -430,16 +430,16 @@ export async function finalizarQuizService(
 
   const updatePart = concluido
     ? `UPDATE treinamento_participantes
-          SET status = ?, nota_final = ?, tentativas_realizadas = ?, concluido_em = NOW()
+          SET tenant_id = ?, status = ?, nota_final = ?, tentativas_realizadas = ?, concluido_em = NOW()
         WHERE tenant_id = ? AND id = ?`
     : `UPDATE treinamento_participantes
-          SET status = ?, nota_final = ?, tentativas_realizadas = ?
+          SET tenant_id = ?, status = ?, nota_final = ?, tentativas_realizadas = ?
         WHERE tenant_id = ? AND id = ?`;
 
   await tenantExecute(
     tenantId,
     updatePart,
-    [novoStatus, notaFinal, novasTentativas, exec.part_id]
+    [novoStatus, notaFinal, novasTentativas, tenantId, exec.part_id]
   );
 
   return {

@@ -6,6 +6,7 @@ import {
   obterMatrizAcaoPorIdService,
   criarMatrizAcaoService,
   atualizarMatrizAcaoService,
+  duplicarMatrizAcaoService,
   deletarMatrizAcaoService
 } from '../services/matrizAcaoService';
 import { matrizAcaoSchema, MatrizAcaoInput } from '../validation/matrizAcaoSchema';
@@ -71,6 +72,16 @@ export async function atualizarMatrizAcao(req: AuthRequest, res: Response) {
   const atualizado = await atualizarMatrizAcaoService(id, dados as any, tenantId);
   if (!atualizado) throw new AppError('ID inválido', 404);
   return res.json(atualizado);
+}
+
+export async function duplicarMatrizAcao(req: AuthRequest, res: Response) {
+  const tenantId = req.usuario!.tenantId;
+  const id = Number(req.params.id);
+  if (Number.isNaN(id)) throw new AppError('ID inválido', 400);
+
+  const duplicada = await duplicarMatrizAcaoService(id, tenantId);
+  if (!duplicada) throw new AppError('ID inválido', 404);
+  return res.status(201).json(duplicada);
 }
 
 export async function deletarMatrizAcao(req: AuthRequest, res: Response) {

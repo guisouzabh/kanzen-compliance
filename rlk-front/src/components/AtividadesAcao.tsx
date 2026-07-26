@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Card, DatePicker, Empty, Input, Popconfirm, Select, Space, Tag, Typography, message } from 'antd';
+import { Button, Card, Checkbox, DatePicker, Empty, Input, Popconfirm, Select, Space, Tag, Typography, message } from 'antd';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import dayjs, { Dayjs } from 'dayjs';
 import api from '../services/api';
@@ -10,6 +10,7 @@ interface Atividade {
   id: number;
   titulo: string;
   status: AtividadeStatus;
+  problema?: boolean;
   responsavel_id?: number | null;
   responsavel_nome?: string | null;
   prazo?: string | null;
@@ -33,6 +34,7 @@ function AtividadesAcao({ acaoId, usuarios }: { acaoId: number; usuarios: Usuari
   const [novoTitulo, setNovoTitulo] = useState('');
   const [novoResponsavel, setNovoResponsavel] = useState<number | undefined>();
   const [novoPrazo, setNovoPrazo] = useState<Dayjs | null>(null);
+  const [novoProblema, setNovoProblema] = useState(false);
 
   async function carregar() {
     setCarregando(true);
@@ -57,11 +59,13 @@ function AtividadesAcao({ acaoId, usuarios }: { acaoId: number; usuarios: Usuari
       await api.post(`/matriz-acoes/${acaoId}/atividades`, {
         titulo: novoTitulo.trim(),
         responsavel_id: novoResponsavel ?? null,
-        prazo: novoPrazo ? novoPrazo.format('YYYY-MM-DD') : null
+        prazo: novoPrazo ? novoPrazo.format('YYYY-MM-DD') : null,
+        problema: novoProblema
       });
       setNovoTitulo('');
       setNovoResponsavel(undefined);
       setNovoPrazo(null);
+      setNovoProblema(false);
       await carregar();
     } catch (err: any) {
       message.error(err?.response?.data?.erro || 'Erro ao criar atividade');
@@ -74,7 +78,23 @@ function AtividadesAcao({ acaoId, usuarios }: { acaoId: number; usuarios: Usuari
         titulo: atividade.titulo,
         responsavel_id: atividade.responsavel_id ?? null,
         status: proximoStatus[atividade.status],
-        prazo: atividade.prazo ?? null
+        prazo: atividade.prazo ?? null,
+        problema: Boolean(atividade.problema)
+      });
+      await carregar();
+    } catch (err: any) {
+      message.error(err?.response?.data?.erro || 'Erro ao atualizar atividade');
+    }
+  }
+
+  async function alternarProblema(atividade: Atividade) {
+    try {
+      await api.put(`/matriz-acoes/${acaoId}/atividades/${atividade.id}`, {
+        titulo: atividade.titulo,
+        responsavel_id: atividade.responsavel_id ?? null,
+        status: atividade.status,
+        prazo: atividade.prazo ?? null,
+        problema: !atividade.problema
       });
       await carregar();
     } catch (err: any) {
@@ -118,6 +138,9 @@ function AtividadesAcao({ acaoId, usuarios }: { acaoId: number; usuarios: Usuari
             onChange={setNovoPrazo}
           />
         </Space.Compact>
+        <Checkbox checked={novoProblema} onChange={(e) => setNovoProblema(e.target.checked)}>
+          Problema
+        </Checkbox>
         <Button icon={<PlusOutlined />} onClick={criar} block>
           Adicionar
         </Button>
@@ -145,6 +168,13 @@ function AtividadesAcao({ acaoId, usuarios }: { acaoId: number; usuarios: Usuari
                     onClick={() => alternarStatus(atividade)}
                   >
                     {atividade.status}
+                  </Tag>
+                  <Tag
+                    color={atividade.problema ? 'red' : 'default'}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => alternarProblema(atividade)}
+                  >
+                    Problema
                   </Tag>
                   <Popconfirm title="Excluir atividade?" onConfirm={() => excluir(atividade.id)}>
                     <Button icon={<DeleteOutlined />} size="small" danger />

@@ -206,6 +206,7 @@ CREATE TABLE `empresas` (
   `logo_url` varchar(500) DEFAULT NULL,
   `parametro_maturidade` tinyint(4) NOT NULL DEFAULT 0,
   `termometro_sancoes_id` tinyint(4) NOT NULL DEFAULT 0,
+  `onboarding_status` enum('PENDENTE','EM_ANDAMENTO','CONCLUIDO') NOT NULL DEFAULT 'PENDENTE',
   PRIMARY KEY (`id`),
   KEY `fk_empresas_tenants` (`tenant_id`),
   KEY `fk_empresas_parametro_maturidade` (`parametro_maturidade`),
@@ -214,6 +215,24 @@ CREATE TABLE `empresas` (
   CONSTRAINT `fk_empresas_tenants` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`),
   CONSTRAINT `fk_empresas_termometro_sancoes` FOREIGN KEY (`termometro_sancoes_id`) REFERENCES `termometro_sancoes_administrativas` (`id`) ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- rlk.empresa_onboarding definição
+
+CREATE TABLE `empresa_onboarding` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `tenant_id` int(11) NOT NULL,
+  `empresa_id` int(11) NOT NULL,
+  `etapa_atual` varchar(50) NOT NULL DEFAULT 'welcome',
+  `respostas` json DEFAULT NULL,
+  `concluido_em` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_onboarding_empresa` (`tenant_id`,`empresa_id`),
+  KEY `fk_onboarding_empresa` (`empresa_id`),
+  CONSTRAINT `fk_onboarding_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 -- rlk.processos definição
@@ -588,6 +607,24 @@ CREATE TABLE `usuarios` (
   CONSTRAINT `fk_usuario_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_usuarios_tenants` FOREIGN KEY (`tenant_id`) REFERENCES `tenants` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- rlk.usuario_empresas definição
+-- Vínculo N:N usuário<->empresa. `usuarios.empresa_id` representa a empresa ativa/selecionada do usuário.
+
+CREATE TABLE `usuario_empresas` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `tenant_id` int(11) NOT NULL,
+  `usuario_id` int(11) NOT NULL,
+  `empresa_id` int(11) NOT NULL,
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_usuario_empresa` (`usuario_id`,`empresa_id`),
+  KEY `idx_usuario_empresas_tenant` (`tenant_id`),
+  KEY `fk_usuario_empresas_empresa` (`empresa_id`),
+  CONSTRAINT `fk_usuario_empresas_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_usuario_empresas_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 -- rlk.area_empresas definição
@@ -1000,9 +1037,9 @@ CREATE TABLE `password_reset_codes` (
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
--- rlk.planos definição
+-- rlk.projetos definição
 
-CREATE TABLE `planos` (
+CREATE TABLE `projetos` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `tenant_id` int(11) NOT NULL,
   `empresa_id` int(11) NOT NULL,
@@ -1016,10 +1053,10 @@ CREATE TABLE `planos` (
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
-  KEY `fk_planos_empresa` (`empresa_id`),
-  KEY `fk_planos_responsavel` (`responsavel_id`),
-  CONSTRAINT `fk_planos_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`),
-  CONSTRAINT `fk_planos_responsavel` FOREIGN KEY (`responsavel_id`) REFERENCES `usuarios` (`id`)
+  KEY `fk_projetos_empresa` (`empresa_id`),
+  KEY `fk_projetos_responsavel` (`responsavel_id`),
+  CONSTRAINT `fk_projetos_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`),
+  CONSTRAINT `fk_projetos_responsavel` FOREIGN KEY (`responsavel_id`) REFERENCES `usuarios` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
@@ -1036,6 +1073,7 @@ CREATE TABLE `atividades` (
   `titulo` varchar(255) NOT NULL,
   `descricao` text DEFAULT NULL,
   `status` enum('PLANEJADA','EM_ANDAMENTO','CONCLUIDA','IMPEDIDA') NOT NULL DEFAULT 'PLANEJADA',
+  `problema` tinyint(1) NOT NULL DEFAULT 0,
   `prazo` date DEFAULT NULL,
   `data_conclusao` datetime DEFAULT NULL,
   `responsavel_id` int(11) DEFAULT NULL,
@@ -1116,7 +1154,7 @@ CREATE TABLE `subarea2` (
 CREATE TABLE `treinamento_materiais` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `tenant_id` int(11) NOT NULL,
-  `plano_id` int(11) NOT NULL,
+  `projeto_id` int(11) NOT NULL,
   `titulo` varchar(255) NOT NULL,
   `tipo` enum('LINK','PDF','VIDEO') NOT NULL,
   `url` varchar(500) NOT NULL,
@@ -1124,9 +1162,9 @@ CREATE TABLE `treinamento_materiais` (
   `ativo` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
-  KEY `fk_mat_plano` (`plano_id`),
-  KEY `idx_mat_plano` (`tenant_id`,`plano_id`,`ordem`),
-  CONSTRAINT `fk_mat_plano` FOREIGN KEY (`plano_id`) REFERENCES `planos` (`id`) ON DELETE CASCADE
+  KEY `fk_mat_projeto` (`projeto_id`),
+  KEY `idx_mat_projeto` (`tenant_id`,`projeto_id`,`ordem`),
+  CONSTRAINT `fk_mat_projeto` FOREIGN KEY (`projeto_id`) REFERENCES `projetos` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
@@ -1135,7 +1173,7 @@ CREATE TABLE `treinamento_materiais` (
 CREATE TABLE `treinamento_quiz_perguntas` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `tenant_id` int(11) NOT NULL,
-  `plano_id` int(11) NOT NULL,
+  `projeto_id` int(11) NOT NULL,
   `pergunta` text NOT NULL,
   `alternativas_json` longtext NOT NULL,
   `ordem` int(11) NOT NULL DEFAULT 0,
@@ -1143,9 +1181,9 @@ CREATE TABLE `treinamento_quiz_perguntas` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
-  KEY `fk_quiz_plano` (`plano_id`),
-  KEY `idx_quiz_plano` (`tenant_id`,`plano_id`,`ordem`),
-  CONSTRAINT `fk_quiz_plano` FOREIGN KEY (`plano_id`) REFERENCES `planos` (`id`) ON DELETE CASCADE
+  KEY `fk_quiz_projeto` (`projeto_id`),
+  KEY `idx_quiz_projeto` (`tenant_id`,`projeto_id`,`ordem`),
+  CONSTRAINT `fk_quiz_projeto` FOREIGN KEY (`projeto_id`) REFERENCES `projetos` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
@@ -1154,7 +1192,7 @@ CREATE TABLE `treinamento_quiz_perguntas` (
 CREATE TABLE `turmas_treinamento` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `tenant_id` int(11) NOT NULL,
-  `plano_id` int(11) NOT NULL,
+  `projeto_id` int(11) NOT NULL,
   `empresa_id` int(11) NOT NULL,
   `tema` varchar(255) NOT NULL,
   `instrutor` varchar(255) DEFAULT NULL,
@@ -1172,13 +1210,13 @@ CREATE TABLE `turmas_treinamento` (
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_turma_slug` (`tenant_id`,`slug`),
-  KEY `fk_turmas_plano` (`plano_id`),
+  KEY `fk_turmas_projeto` (`projeto_id`),
   KEY `fk_turmas_empresa` (`empresa_id`),
   KEY `fk_turmas_responsavel` (`responsavel_id`),
   KEY `fk_turma_created_by` (`created_by_usuario_id`),
   CONSTRAINT `fk_turma_created_by` FOREIGN KEY (`created_by_usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_turmas_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`),
-  CONSTRAINT `fk_turmas_plano` FOREIGN KEY (`plano_id`) REFERENCES `planos` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_turmas_projeto` FOREIGN KEY (`projeto_id`) REFERENCES `projetos` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_turmas_responsavel` FOREIGN KEY (`responsavel_id`) REFERENCES `usuarios` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -1188,7 +1226,7 @@ CREATE TABLE `turmas_treinamento` (
 CREATE TABLE `auditoria_itens` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `tenant_id` int(11) NOT NULL,
-  `plano_id` int(11) NOT NULL,
+  `projeto_id` int(11) NOT NULL,
   `empresa_id` int(11) NOT NULL,
   `descricao` varchar(500) NOT NULL,
   `tipo` enum('INTERNA','EXTERNA','TERCEIRA_PARTE') NOT NULL DEFAULT 'INTERNA',
@@ -1202,13 +1240,13 @@ CREATE TABLE `auditoria_itens` (
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
-  KEY `fk_audit_plano` (`plano_id`),
+  KEY `fk_audit_projeto` (`projeto_id`),
   KEY `fk_audit_empresa` (`empresa_id`),
   KEY `fk_audit_responsavel` (`responsavel_id`),
   KEY `fk_audit_requisito` (`requisito_id`),
   KEY `fk_audit_processo` (`processo_id`),
   CONSTRAINT `fk_audit_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`),
-  CONSTRAINT `fk_audit_plano` FOREIGN KEY (`plano_id`) REFERENCES `planos` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_audit_projeto` FOREIGN KEY (`projeto_id`) REFERENCES `projetos` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_audit_processo` FOREIGN KEY (`processo_id`) REFERENCES `processos` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_audit_requisito` FOREIGN KEY (`requisito_id`) REFERENCES `requisitos` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_audit_responsavel` FOREIGN KEY (`responsavel_id`) REFERENCES `usuarios` (`id`)
@@ -1220,7 +1258,7 @@ CREATE TABLE `auditoria_itens` (
 CREATE TABLE `configuracoes_treinamento` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `tenant_id` int(11) NOT NULL,
-  `plano_id` int(11) NOT NULL,
+  `projeto_id` int(11) NOT NULL,
   `quiz_habilitado` tinyint(1) NOT NULL DEFAULT 0,
   `nota_minima` decimal(5,2) DEFAULT NULL,
   `max_tentativas` tinyint(4) DEFAULT NULL,
@@ -1230,9 +1268,9 @@ CREATE TABLE `configuracoes_treinamento` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_config_plano` (`tenant_id`,`plano_id`),
-  KEY `fk_config_plano` (`plano_id`),
-  CONSTRAINT `fk_config_plano` FOREIGN KEY (`plano_id`) REFERENCES `planos` (`id`) ON DELETE CASCADE
+  UNIQUE KEY `uk_config_projeto` (`tenant_id`,`projeto_id`),
+  KEY `fk_config_projeto` (`projeto_id`),
+  CONSTRAINT `fk_config_projeto` FOREIGN KEY (`projeto_id`) REFERENCES `projetos` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
@@ -1242,7 +1280,7 @@ CREATE TABLE `matriz_acoes` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `tenant_id` int(11) NOT NULL,
   `empresa_id` int(11) NOT NULL,
-  `plano_id` int(11) DEFAULT NULL,
+  `projeto_id` int(11) DEFAULT NULL,
   `acao` varchar(255) NOT NULL,
   `objetivo` text DEFAULT NULL,
   `status` enum('PLANEJADA','EM_ANDAMENTO','CONCLUIDA','IMPEDIDA') NOT NULL DEFAULT 'PLANEJADA',
@@ -1265,9 +1303,9 @@ CREATE TABLE `matriz_acoes` (
   KEY `idx_matriz_acoes_data_conclusao` (`data_conclusao`),
   KEY `idx_matriz_acoes_origem` (`origem_typ`,`origem_id`),
   KEY `fk_matriz_acoes_responsavel` (`responsavel_id`),
-  KEY `fk_matriz_acoes_plano` (`plano_id`),
+  KEY `fk_matriz_acoes_projeto` (`projeto_id`),
   CONSTRAINT `fk_matriz_acoes_empresa` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_matriz_acoes_plano` FOREIGN KEY (`plano_id`) REFERENCES `planos` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_matriz_acoes_projeto` FOREIGN KEY (`projeto_id`) REFERENCES `projetos` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_matriz_acoes_responsavel` FOREIGN KEY (`responsavel_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=63 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

@@ -166,9 +166,9 @@ export async function enviarMagicLinksService(
     await tenantExecute(
       tenantId,
       `UPDATE treinamento_participantes
-          SET magic_token = ?, magic_token_expira_em = ?
+          SET tenant_id = ?, magic_token = ?, magic_token_expira_em = ?
         WHERE tenant_id = ? AND id = ?`,
-      [token, expiraStr, p.id]
+      [token, expiraStr, tenantId, p.id]
     );
 
     const link = `${baseUrl}/t/magic/${token}`;
@@ -222,9 +222,9 @@ export async function relatorioTurmaService(
 ): Promise<{ turma: any; participantes: RelatorioParticipante[]; stats: any }> {
   const turmas = await tenantQuery<any>(
     tenantId,
-    `SELECT t.*, p.nome AS nome_plano, e.nome AS empresa_nome
+    `SELECT t.*, p.nome AS nome_projeto, e.nome AS empresa_nome
        FROM turmas_treinamento t
-       JOIN planos p ON p.id = t.plano_id
+       JOIN projetos p ON p.id = t.projeto_id
        JOIN empresas e ON e.id = t.empresa_id
       WHERE t.tenant_id = ? AND t.id = ?`,
     [turmaId]

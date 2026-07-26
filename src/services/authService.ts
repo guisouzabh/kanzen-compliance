@@ -19,21 +19,20 @@ export async function registrarUsuarioService(dados: Usuario): Promise<Usuario> 
     throw new AppError('Senha é obrigatória', 400);
   }
 
+  const tenantExiste = await tenantQuery<{ id: number }>(tenant_id, 'SELECT id FROM tenants WHERE id = ?');
+  if (!tenantExiste.length) {
+    throw new AppError('tenant_id inválido', 400);
+  }
+
   const roleNormalizado = normalizeUserRole(role);
   if (role && !roleNormalizado) {
     throw new AppError('Perfil inválido', 400);
   }
 
-  let roleEfetivo: UserRole = roleNormalizado ?? 'COLABORADOR';
-  if (!roleNormalizado) {
-    const usuariosDoTenant = await tenantQuery<{ id: number }>(
-      tenant_id,
-      'SELECT id FROM usuarios WHERE tenant_id = ? LIMIT 1'
-    );
-    if (!usuariosDoTenant.length) {
-      roleEfetivo = 'GESTOR';
-    }
-  }
+  // Nunca promove automaticamente a GESTOR aqui: o primeiro GESTOR de um tenant é provisionado
+  // por processo interno (ver migrations/2026-03-06_bootstrap_gestor_por_tenant.sql), nunca via
+  // este endpoint público — evita que qualquer pessoa vire admin de um tenant ainda vazio.
+  const roleEfetivo: UserRole = roleNormalizado ?? 'COLABORADOR';
 
   // valida vínculos opcionais com empresa e área dentro do tenant
   if (empresa_id) {
@@ -83,8 +82,17 @@ export async function registrarUsuarioService(dados: Usuario): Promise<Usuario> 
     [nome, email, senha_hash, foto_url ?? null, tenant_id, empresa_id ?? null, area_id ?? null, roleEfetivo]
   );
 
+  const usuarioId = (result as any).insertId;
+
+  if (empresa_id) {
+    await pool.query(
+      'INSERT INTO usuario_empresas (tenant_id, usuario_id, empresa_id) VALUES (?, ?, ?)',
+      [tenant_id, usuarioId, empresa_id]
+    );
+  }
+
   return {
-    id: (result as any).insertId,
+    id: usuarioId,
     nome,
     email,
     foto_url: foto_url ?? null,
@@ -94,10 +102,39 @@ export async function registrarUsuarioService(dados: Usuario): Promise<Usuario> 
   };
 }
 
+function assinarTokenUsuario(usuario: any): string {
+  const role = normalizeUserRole(usuario.role) ?? 'COLABORADOR';
+  const payload = {
+    sub: usuario.id,
+    email: usuario.email,
+    nome: usuario.nome,
+    fotoUrl: usuario.foto_url ?? null,
+    tenantId: usuario.tenant_id,
+    empresaId: usuario.empresa_id ?? null,
+    areaId: usuario.area_id ?? null,
+    role
+  };
+
+  const options: SignOptions = {
+    expiresIn: JWT_EXPIRES_IN as any
+  };
+
+  return jwt.sign(payload, JWT_SECRET, options);
+}
+
+export async function gerarTokenParaUsuarioService(usuarioId: number): Promise<string> {
+  const [rows] = await pool.query('SELECT * FROM usuarios WHERE id = ?', [usuarioId]);
+  const usuarios = rows as any[];
+  if (!usuarios.length) {
+    throw new AppError('Usuário não encontrado', 404);
+  }
+  return assinarTokenUsuario(usuarios[0]);
+}
+
 export async function loginService(
   email: string,
   senha: string
-): Promise<{ token: string }> {
+): Promise<{ token: string; empresas: Array<{ id: number; nome: string }> }> {
   const [rows] = await pool.query('SELECT * FROM usuarios WHERE email = ?', [email]);
   const usuarios = rows as any[];
 
@@ -106,7 +143,6 @@ export async function loginService(
   }
 
   const usuario = usuarios[0];
-  const role = normalizeUserRole(usuario.role) ?? 'COLABORADOR';
 
   if (typeof usuario.senha_hash !== 'string' || !usuario.senha_hash.trim()) {
     console.warn('Usuario com senha_hash ausente ou invalido ao autenticar', {
@@ -132,23 +168,18 @@ export async function loginService(
     throw new AppError('Credenciais inválidas', 401);
   }
 
-  const payload = {
-    sub: usuario.id,
-    email: usuario.email,
-    nome: usuario.nome,
-    fotoUrl: usuario.foto_url ?? null,
-    tenantId: usuario.tenant_id,
-    empresaId: usuario.empresa_id ?? null,
-    areaId: usuario.area_id ?? null,
-    role
-  };
+  const token = assinarTokenUsuario(usuario);
 
-  const options: SignOptions = {
-    // o as any aqui resolve o conflito de tipo com a definição do jsonwebtoken
-    expiresIn: JWT_EXPIRES_IN as any
-  };
+  const empresas = await pool.query(
+    `
+      SELECT e.id, e.nome
+        FROM empresas e
+        JOIN usuario_empresas ue ON ue.empresa_id = e.id
+       WHERE ue.tenant_id = ? AND ue.usuario_id = ?
+       ORDER BY e.nome
+    `,
+    [usuario.tenant_id, usuario.id]
+  );
 
-  const token = jwt.sign(payload, JWT_SECRET, options);
-
-  return { token };
+  return { token, empresas: (empresas[0] as any[]) as Array<{ id: number; nome: string }> };
 }

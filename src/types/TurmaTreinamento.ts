@@ -5,7 +5,7 @@ export type TurmaStatus = 'AGENDADA' | 'EM_ANDAMENTO' | 'CONCLUIDA' | 'CANCELADA
 export interface TurmaTreinamento {
   id?: number;
   tenant_id?: number;
-  plano_id: number;
+  projeto_id: number;
   empresa_id: number;
   tema: string;
   instrutor?: string | null;

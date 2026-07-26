@@ -7,7 +7,7 @@ export type AuditoriaItemResultado = 'CONFORME' | 'NAO_CONFORME' | 'EM_ANALISE';
 export interface AuditoriaItem {
   id?: number;
   tenant_id?: number;
-  plano_id: number;
+  projeto_id: number;
   empresa_id: number;
   descricao: string;
   tipo?: AuditoriaItemTipo;

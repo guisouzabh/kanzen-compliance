@@ -16,7 +16,6 @@ import {
 } from 'antd';
 import { PlusOutlined, ReloadOutlined, SaveOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import api from '../services/api';
-import OdinAssistant from '../components/OdinAssistant';
 
 interface Categoria {
   id: number;
@@ -34,7 +33,6 @@ function CategoriasDados() {
   const [salvando, setSalvando] = useState(false);
   const [modalAberta, setModalAberta] = useState(false);
   const [editandoId, setEditandoId] = useState<number | null>(null);
-  const [bannerOdinFechado, setBannerOdinFechado] = useState(false);
   const [form] = Form.useForm<CategoriaFormValues>();
   const estaEditando = editandoId !== null;
 
@@ -139,19 +137,8 @@ function CategoriasDados() {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      {!bannerOdinFechado ? (
-        <OdinAssistant
-          variant="banner"
-          onDismissBanner={() => setBannerOdinFechado(true)}
-          context={{ tela: 'inventario-categorias-dados', totalRegistros: lista.length }}
-        />
-      ) : null}
-
       <Flex align="center" justify="flex-end">
         <Space>
-          {bannerOdinFechado ? (
-            <OdinAssistant variant="compact" context={{ tela: 'inventario-categorias-dados', totalRegistros: lista.length }} />
-          ) : null}
           <Button icon={<ReloadOutlined />} onClick={() => carregarDados(true)} />
           <Button
             type="primary"

@@ -12,7 +12,6 @@ import {
   DatabaseOutlined,
   FileTextOutlined,
   LockOutlined,
-  RocketOutlined,
   SafetyCertificateOutlined,
   SecurityScanOutlined,
   SolutionOutlined,
@@ -36,6 +35,7 @@ export interface NavigationModule {
   icon?: ReactNode;
   roles?: string[];
   hiddenInMenu?: boolean;
+  group?: string;
   items: NavigationItem[];
 }
 
@@ -45,25 +45,16 @@ const NAVIGATION_MODULES: NavigationModule[] = [
     label: 'Início',
     icon: createElement(AppstoreOutlined),
     items: [
+      { key: 'onboarding-lgpd', label: 'Onboarding LGPD', path: '/onboarding-lgpd' },
       { key: 'home', label: 'Home', path: '/home' },
       { key: 'atividades', label: 'Atividades', path: '/atividades' }
-    ]
-  },
-  {
-    key: 'minha-empresa',
-    label: 'Minha Empresa',
-    icon: createElement(BankOutlined),
-    items: [
-      { key: 'empresa-dados', label: 'Dados da Empresa', path: '/empresas' },
-      { key: 'empresa-usuarios', label: 'Usuarios da Empresa', path: '/usuarios' },
-      { key: 'empresa-hierarquia', label: 'Hierarquia', path: '/hierarquia' },
-      { key: 'empresa-colaboradores', label: 'Colaboradores', path: '/colaboradores' }
     ]
   },
   {
     key: 'governanca',
     label: 'Governança',
     icon: createElement(SafetyCertificateOutlined),
+    group: 'Compliance',
     items: [
       { key: 'governanca-documentos-empresa', label: 'Documentos da Empresa', path: '/documentos-empresa' },
       { key: 'governanca-comite', label: 'Comite', path: '/comites' },
@@ -71,40 +62,21 @@ const NAVIGATION_MODULES: NavigationModule[] = [
     ]
   },
   {
-    key: 'inventario-dados',
-    label: 'Inventário de Dados',
-    icon: createElement(DatabaseOutlined),
-    items: [
-      {
-        key: 'inventario-mapeamento-beta',
-        label: createElement(
-          'span',
-          { style: { alignItems: 'center', display: 'inline-flex', gap: 6 } },
-          createElement(Tag, { color: 'blue', style: { marginInlineEnd: 0 } }, 'BETA'),
-          'Mapeamento de Dados'
-        ),
-        path: '/inventario-dados/prototipo'
-      },
-      { key: 'inventario-origens-coletas', label: 'Origens e Coletas', path: '/inventario-dados/origens-coletas', hiddenInMenu: true },
-      { key: 'inventario-base-legais', label: 'Base Legais', path: '/base-legais', hiddenInMenu: true },
-      { key: 'inventario-categorias', label: 'Categorias de Dados', path: '/categorias-dados', hiddenInMenu: true },
-      { key: 'inventario-processos', label: 'Processos', path: '/processos', hiddenInMenu: true }
-    ]
-  },
-  {
     key: 'acoes',
     label: 'Ações',
     icon: createElement(AppstoreOutlined),
+    group: 'Compliance',
     items: [
-      { key: 'acoes-planos', label: 'Planos de Acoes', path: '/planos-acoes' },
-      { key: 'acoes-matriz', label: 'Matriz de Acoes', path: '/matriz-acoes' },
-      { key: 'acoes-kanban', label: 'Kanban', path: '/matriz-acoes-kanban' }
+      { key: 'acoes-kanban', label: 'Kanban', path: '/matriz-acoes-kanban' },
+      { key: 'acoes-projetos', label: 'Projetos de Acoes', path: '/projetos-acoes' },
+      { key: 'acoes-matriz', label: 'Matriz de Acoes', path: '/matriz-acoes' }
     ]
   },
   {
     key: 'requisitos-legais',
     label: 'Requisitos Legais',
     icon: createElement(FileTextOutlined),
+    group: 'Compliance',
     items: [
       { key: 'requisitos-lista', label: 'Requisitos', path: '/requisitos' },
       { key: 'requisitos-novo', label: 'Novo Requisito', path: '/requisitos/novo', hiddenInMenu: true }
@@ -133,14 +105,66 @@ const NAVIGATION_MODULES: NavigationModule[] = [
     key: 'gestao-terceiros',
     label: 'Gestão de Terceiros',
     icon: createElement(SolutionOutlined),
+    group: 'Compliance',
     items: [
       { key: 'terceiros-dashboard', label: 'Gestão de Terceiros', path: '/gestao-terceiros' }
+    ]
+  },
+  {
+    key: 'inventario-dados',
+    label: 'Inventário de Dados',
+    icon: createElement(DatabaseOutlined),
+    group: 'Dados & Privacidade',
+    items: [
+      {
+        key: 'inventario-mapeamento-beta',
+        label: createElement(
+          'span',
+          { style: { alignItems: 'center', display: 'inline-flex', gap: 6 } },
+          createElement(Tag, { color: 'blue', style: { marginInlineEnd: 0 } }, 'BETA'),
+          'Mapeamento de Dados'
+        ),
+        path: '/inventario-dados/prototipo'
+      },
+      { key: 'inventario-origens-coletas', label: 'Origens e Coletas', path: '/inventario-dados/origens-coletas', hiddenInMenu: true },
+      { key: 'inventario-base-legais', label: 'Base Legais', path: '/base-legais', hiddenInMenu: true },
+      { key: 'inventario-categorias', label: 'Categorias de Dados', path: '/categorias-dados', hiddenInMenu: true },
+      { key: 'inventario-processos', label: 'Processos', path: '/processos', hiddenInMenu: true }
+    ]
+  },
+  {
+    key: 'direitos-titulares',
+    label: 'Titulares de Dados',
+    icon: createElement(TeamOutlined),
+    group: 'Dados & Privacidade',
+    items: [{ key: 'titular-solicitacoes', label: 'Solicitacoes', path: '/solicitacoes-titular' }]
+  },
+  {
+    key: 'central-privacidade',
+    label: 'Central de Privacidade',
+    icon: createElement(LockOutlined),
+    group: 'Dados & Privacidade',
+    items: [
+      { key: 'central-privacidade-portal', label: 'Central de Privacidade', path: '/prototipos/central-privacidade' }
+    ]
+  },
+  {
+    key: 'medidas-protecao',
+    label: 'Segurança da Informação',
+    icon: createElement(SecurityScanOutlined),
+    group: 'Segurança',
+    items: [
+      { key: 'medidas-diagnostico', label: 'Diagnostico LGPD', path: '/diagnostico-lgpd' },
+      { key: 'medidas-status', label: 'Status LGPD', path: '/empresa-dados-status' },
+      { key: 'medidas-painel', label: 'Maturidade e Sancoes', path: '/painel-maturidade-sancoes' },
+      { key: 'medidas-incidente-seguranca', label: 'Incidente de Segurança', path: '/prototipos/incidente-seguranca' }
     ]
   },
   {
     key: 'capacitacao',
     label: 'Capacitação',
     icon: createElement(ReadOutlined),
+    group: 'Desenvolvimento',
     items: [
       { key: 'capacitacao-programas', label: 'Programas de Treinamento', path: '/capacitacao' },
       { key: 'capacitacao-detalhe', label: 'Detalhe Treinamento', path: '/capacitacao/:id', hiddenInMenu: true },
@@ -158,42 +182,22 @@ const NAVIGATION_MODULES: NavigationModule[] = [
     key: 'relatorios',
     label: 'Relatórios',
     icon: createElement(BarChartOutlined),
+    group: 'Análise',
     items: [
       { key: 'relatorios-executivo', label: 'Dashboard Executivo', path: '/dashboard' },
       { key: 'relatorios-operacionais', label: 'Relatorios Operacionais', path: '/relatorios-operacionais' }
     ]
   },
   {
-    key: 'medidas-protecao',
-    label: 'Segurança da Informação',
-    icon: createElement(SecurityScanOutlined),
+    key: 'minha-empresa',
+    label: 'Minha Empresa',
+    icon: createElement(BankOutlined),
+    group: 'Configuração',
     items: [
-      { key: 'medidas-diagnostico', label: 'Diagnostico LGPD', path: '/diagnostico-lgpd' },
-      { key: 'medidas-status', label: 'Status LGPD', path: '/empresa-dados-status' },
-      { key: 'medidas-painel', label: 'Maturidade e Sancoes', path: '/painel-maturidade-sancoes' },
-      { key: 'medidas-incidente-seguranca', label: 'Incidente de Segurança', path: '/prototipos/incidente-seguranca' }
-    ]
-  },
-  {
-    key: 'direitos-titulares',
-    label: 'Titulares de Dados',
-    icon: createElement(TeamOutlined),
-    items: [{ key: 'titular-solicitacoes', label: 'Solicitacoes', path: '/solicitacoes-titular' }]
-  },
-  {
-    key: 'central-privacidade',
-    label: 'Central de Privacidade',
-    icon: createElement(LockOutlined),
-    items: [
-      { key: 'central-privacidade-portal', label: 'Central de Privacidade', path: '/prototipos/central-privacidade' }
-    ]
-  },
-  {
-    key: 'onboarding-lgpd',
-    label: 'Onboarding LGPD',
-    icon: createElement(RocketOutlined),
-    items: [
-      { key: 'onboarding-lgpd-inicio', label: 'Onboarding LGPD', path: '/prototipo/onboarding' }
+      { key: 'empresa-dados', label: 'Dados da Empresa', path: '/empresas' },
+      { key: 'empresa-usuarios', label: 'Usuarios da Empresa', path: '/usuarios' },
+      { key: 'empresa-hierarquia', label: 'Hierarquia', path: '/hierarquia' },
+      { key: 'empresa-colaboradores', label: 'Colaboradores', path: '/colaboradores' }
     ]
   },
   {
@@ -273,14 +277,26 @@ export function getDefaultModulePath(module: NavigationModule | null): string | 
 }
 
 export function buildTopLevelMenuItems(modules: NavigationModule[]): MenuItem[] {
-  return modules
+  const items: MenuItem[] = [];
+  let lastGroup: string | undefined;
+
+  modules
     .filter((module) => !module.hiddenInMenu)
-    .map((module) => ({
-      key: module.key,
-      label: module.label,
-      icon: module.icon,
-      title: module.label
-    }));
+    .forEach((module) => {
+      if (module.group && module.group !== lastGroup) {
+        items.push({ key: `group:${module.group}:${module.key}`, type: 'group', label: module.group });
+      }
+      lastGroup = module.group;
+
+      items.push({
+        key: module.key,
+        label: module.label,
+        icon: module.icon,
+        title: module.label
+      });
+    });
+
+  return items;
 }
 
 export function buildSecondLevelMenuItems(module: NavigationModule | null): MenuItem[] {

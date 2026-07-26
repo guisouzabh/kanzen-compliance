@@ -21,7 +21,6 @@ import {
 } from '@ant-design/icons';
 import api from '../services/api';
 import { useEmpresaContext } from '../contexts/EmpresaContext';
-import OdinAssistant from '../components/OdinAssistant';
 
 type StatusComite = 'ATIVO' | 'INATIVO';
 type PapelComite = 'PRESIDENTE' | 'SECRETARIO' | 'MEMBRO';
@@ -89,7 +88,6 @@ function Dpo() {
   const { empresaSelecionada, empresas } = useEmpresaContext();
   const [carregando, setCarregando] = useState(true);
   const [salvandoDpo, setSalvandoDpo] = useState(false);
-  const [bannerOdinFechado, setBannerOdinFechado] = useState(false);
   const [comiteDpo, setComiteDpo] = useState<ComiteDpo | null>(null);
   const [membros, setMembros] = useState<ComiteMembro[]>([]);
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
@@ -240,18 +238,6 @@ function Dpo() {
 
   return (
     <Space direction="vertical" size="large" style={{ width: '100%' }}>
-      {!bannerOdinFechado ? (
-        <OdinAssistant
-          variant="banner"
-          onDismissBanner={() => setBannerOdinFechado(true)}
-          context={{
-            tela: 'governanca-dpo',
-            empresaSelecionadaId: empresaSelecionada ?? null,
-            comiteDpoId: comiteDpo?.id ?? null
-          }}
-        />
-      ) : null}
-
       <Flex align="center" justify="space-between" gap="middle" wrap>
         <div>
           <Typography.Title level={3} style={{ margin: 0 }}>
@@ -265,16 +251,6 @@ function Dpo() {
           </Typography.Text>
         </div>
         <Space>
-          {bannerOdinFechado ? (
-            <OdinAssistant
-              variant="compact"
-              context={{
-                tela: 'governanca-dpo',
-                empresaSelecionadaId: empresaSelecionada ?? null,
-                comiteDpoId: comiteDpo?.id ?? null
-              }}
-            />
-          ) : null}
           <Button icon={<ReloadOutlined />} onClick={() => carregarTela(true)} />
         </Space>
       </Flex>

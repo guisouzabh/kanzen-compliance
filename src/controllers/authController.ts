@@ -33,9 +33,9 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
     return res.status(400).json({ erro: 'email e senha são obrigatórios' });
   }
 
-  const { token } = await loginService(email, senha);
+  const { token, empresas } = await loginService(email, senha);
 
-  return res.json({ token });
+  return res.json({ token, empresas });
 });
 
 export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {

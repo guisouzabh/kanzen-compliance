@@ -6,7 +6,7 @@ import {
   TreinamentoQuizPergunta,
   Alternativa
 } from '../types/Treinamento';
-import { validarPlanoDoTenant } from './planoService';
+import { validarProjetoDoTenant } from './projetoService';
 import {
   ConfiguracaoTreinamentoInput,
   TreinamentoMaterialInput,
@@ -16,33 +16,33 @@ import {
 // ─── Configurações de Treinamento ────────────────────────────────────────────
 
 export async function obterConfigService(
-  planoId: number,
+  projetoId: number,
   tenantId: number
 ): Promise<ConfiguracaoTreinamento | null> {
   const rows = await tenantQuery<ConfiguracaoTreinamento>(
     tenantId,
-    'SELECT * FROM configuracoes_treinamento WHERE tenant_id = ? AND plano_id = ?',
-    [planoId]
+    'SELECT * FROM configuracoes_treinamento WHERE tenant_id = ? AND projeto_id = ?',
+    [projetoId]
   );
   return rows[0] ?? null;
 }
 
 export async function criarOuAtualizarConfigService(
-  planoId: number,
+  projetoId: number,
   dados: ConfiguracaoTreinamentoInput,
   tenantId: number
 ): Promise<ConfiguracaoTreinamento> {
-  await validarPlanoDoTenant(tenantId, planoId, 'TREINAMENTO');
+  await validarProjetoDoTenant(tenantId, projetoId, 'TREINAMENTO');
 
-  const existente = await obterConfigService(planoId, tenantId);
+  const existente = await obterConfigService(projetoId, tenantId);
 
   if (existente) {
     await tenantExecute(
       tenantId,
       `UPDATE configuracoes_treinamento
-          SET quiz_habilitado = ?, nota_minima = ?, max_tentativas = ?,
+          SET tenant_id = ?, quiz_habilitado = ?, nota_minima = ?, max_tentativas = ?,
               tipo_identificador = ?, label_identificador = ?, link_publico_habilitado = ?
-        WHERE tenant_id = ? AND plano_id = ?`,
+        WHERE tenant_id = ? AND projeto_id = ?`,
       [
         dados.quiz_habilitado ?? existente.quiz_habilitado ?? 0,
         dados.nota_minima !== undefined ? dados.nota_minima : existente.nota_minima,
@@ -50,18 +50,19 @@ export async function criarOuAtualizarConfigService(
         dados.tipo_identificador ?? existente.tipo_identificador ?? 'CPF',
         dados.label_identificador ?? existente.label_identificador ?? 'CPF',
         dados.link_publico_habilitado ?? existente.link_publico_habilitado ?? 1,
-        planoId
+        tenantId,
+        projetoId
       ]
     );
   } else {
     await tenantExecute(
       tenantId,
       `INSERT INTO configuracoes_treinamento
-         (tenant_id, plano_id, quiz_habilitado, nota_minima, max_tentativas,
+         (tenant_id, projeto_id, quiz_habilitado, nota_minima, max_tentativas,
           tipo_identificador, label_identificador, link_publico_habilitado)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        planoId,
+        projetoId,
         dados.quiz_habilitado ?? 0,
         dados.nota_minima ?? null,
         dados.max_tentativas ?? null,
@@ -72,36 +73,36 @@ export async function criarOuAtualizarConfigService(
     );
   }
 
-  return (await obterConfigService(planoId, tenantId))!;
+  return (await obterConfigService(projetoId, tenantId))!;
 }
 
-// ─── Materiais do Plano ──────────────────────────────────────────────────────
+// ─── Materiais do Projeto ──────────────────────────────────────────────────────
 
-export async function listarMateriaisPlanoService(
-  planoId: number,
+export async function listarMateriaisProjetoService(
+  projetoId: number,
   tenantId: number
 ): Promise<TreinamentoMaterial[]> {
   return tenantQuery<TreinamentoMaterial>(
     tenantId,
     `SELECT * FROM treinamento_materiais
-      WHERE tenant_id = ? AND plano_id = ? AND ativo = 1
+      WHERE tenant_id = ? AND projeto_id = ? AND ativo = 1
       ORDER BY ordem ASC, id ASC`,
-    [planoId]
+    [projetoId]
   );
 }
 
-export async function criarMaterialPlanoService(
-  planoId: number,
+export async function criarMaterialProjetoService(
+  projetoId: number,
   dados: TreinamentoMaterialInput,
   tenantId: number
 ): Promise<TreinamentoMaterial> {
-  await validarPlanoDoTenant(tenantId, planoId, 'TREINAMENTO');
+  await validarProjetoDoTenant(tenantId, projetoId, 'TREINAMENTO');
 
   const result = await tenantExecute(
     tenantId,
-    `INSERT INTO treinamento_materiais (tenant_id, plano_id, titulo, tipo, url, ordem)
+    `INSERT INTO treinamento_materiais (tenant_id, projeto_id, titulo, tipo, url, ordem)
      VALUES (?, ?, ?, ?, ?, ?)`,
-    [planoId, dados.titulo, dados.tipo, dados.url, dados.ordem ?? 0]
+    [projetoId, dados.titulo, dados.tipo, dados.url, dados.ordem ?? 0]
   );
 
   const id = (result as any).insertId;
@@ -113,18 +114,18 @@ export async function criarMaterialPlanoService(
   return rows[0];
 }
 
-export async function atualizarMaterialPlanoService(
+export async function atualizarMaterialProjetoService(
   id: number,
-  planoId: number,
+  projetoId: number,
   dados: TreinamentoMaterialInput,
   tenantId: number
 ): Promise<TreinamentoMaterial | null> {
   const result = await tenantExecute(
     tenantId,
     `UPDATE treinamento_materiais
-        SET titulo = ?, tipo = ?, url = ?, ordem = ?
-      WHERE tenant_id = ? AND id = ? AND plano_id = ?`,
-    [dados.titulo, dados.tipo, dados.url, dados.ordem ?? 0, id, planoId]
+        SET tenant_id = ?, titulo = ?, tipo = ?, url = ?, ordem = ?
+      WHERE tenant_id = ? AND id = ? AND projeto_id = ?`,
+    [dados.titulo, dados.tipo, dados.url, dados.ordem ?? 0, tenantId, id, projetoId]
   );
 
   if (!(result as any).affectedRows) return null;
@@ -137,15 +138,15 @@ export async function atualizarMaterialPlanoService(
   return rows[0] ?? null;
 }
 
-export async function deletarMaterialPlanoService(
+export async function deletarMaterialProjetoService(
   id: number,
-  planoId: number,
+  projetoId: number,
   tenantId: number
 ): Promise<boolean> {
   const result = await tenantExecute(
     tenantId,
-    'DELETE FROM treinamento_materiais WHERE tenant_id = ? AND id = ? AND plano_id = ?',
-    [id, planoId]
+    'DELETE FROM treinamento_materiais WHERE tenant_id = ? AND id = ? AND projeto_id = ?',
+    [id, projetoId]
   );
   return (result as any).affectedRows > 0;
 }
@@ -160,32 +161,32 @@ function parseAlternativas(rows: TreinamentoQuizPergunta[]): TreinamentoQuizPerg
 }
 
 export async function listarPerguntasQuizService(
-  planoId: number,
+  projetoId: number,
   tenantId: number
 ): Promise<TreinamentoQuizPergunta[]> {
   const rows = await tenantQuery<TreinamentoQuizPergunta>(
     tenantId,
     `SELECT * FROM treinamento_quiz_perguntas
-      WHERE tenant_id = ? AND plano_id = ? AND ativo = 1
+      WHERE tenant_id = ? AND projeto_id = ? AND ativo = 1
       ORDER BY ordem ASC, id ASC`,
-    [planoId]
+    [projetoId]
   );
   return parseAlternativas(rows);
 }
 
 export async function criarPerguntaQuizService(
-  planoId: number,
+  projetoId: number,
   dados: TreinamentoQuizPerguntaInput,
   tenantId: number
 ): Promise<TreinamentoQuizPergunta> {
-  await validarPlanoDoTenant(tenantId, planoId, 'TREINAMENTO');
+  await validarProjetoDoTenant(tenantId, projetoId, 'TREINAMENTO');
   const alternativasJson = JSON.stringify(dados.alternativas);
 
   const result = await tenantExecute(
     tenantId,
-    `INSERT INTO treinamento_quiz_perguntas (tenant_id, plano_id, pergunta, alternativas_json, ordem)
+    `INSERT INTO treinamento_quiz_perguntas (tenant_id, projeto_id, pergunta, alternativas_json, ordem)
      VALUES (?, ?, ?, ?, ?)`,
-    [planoId, dados.pergunta, alternativasJson, dados.ordem ?? 0]
+    [projetoId, dados.pergunta, alternativasJson, dados.ordem ?? 0]
   );
 
   const id = (result as any).insertId;
@@ -199,7 +200,7 @@ export async function criarPerguntaQuizService(
 
 export async function atualizarPerguntaQuizService(
   id: number,
-  planoId: number,
+  projetoId: number,
   dados: TreinamentoQuizPerguntaInput,
   tenantId: number
 ): Promise<TreinamentoQuizPergunta | null> {
@@ -208,9 +209,9 @@ export async function atualizarPerguntaQuizService(
   const result = await tenantExecute(
     tenantId,
     `UPDATE treinamento_quiz_perguntas
-        SET pergunta = ?, alternativas_json = ?, ordem = ?
-      WHERE tenant_id = ? AND id = ? AND plano_id = ?`,
-    [dados.pergunta, alternativasJson, dados.ordem ?? 0, id, planoId]
+        SET tenant_id = ?, pergunta = ?, alternativas_json = ?, ordem = ?
+      WHERE tenant_id = ? AND id = ? AND projeto_id = ?`,
+    [dados.pergunta, alternativasJson, dados.ordem ?? 0, tenantId, id, projetoId]
   );
 
   if (!(result as any).affectedRows) return null;
@@ -225,13 +226,13 @@ export async function atualizarPerguntaQuizService(
 
 export async function deletarPerguntaQuizService(
   id: number,
-  planoId: number,
+  projetoId: number,
   tenantId: number
 ): Promise<boolean> {
   const result = await tenantExecute(
     tenantId,
-    'DELETE FROM treinamento_quiz_perguntas WHERE tenant_id = ? AND id = ? AND plano_id = ?',
-    [id, planoId]
+    'DELETE FROM treinamento_quiz_perguntas WHERE tenant_id = ? AND id = ? AND projeto_id = ?',
+    [id, projetoId]
   );
   return (result as any).affectedRows > 0;
 }
@@ -242,12 +243,12 @@ export async function listarMateriaisTurmaService(
   turmaId: number,
   tenantId: number
 ): Promise<TreinamentoMaterial[]> {
-  // Materiais do plano da turma
-  const doPlano = await tenantQuery<TreinamentoMaterial>(
+  // Materiais do projeto da turma
+  const doProjeto = await tenantQuery<TreinamentoMaterial>(
     tenantId,
     `SELECT tm.*, 'PLANO' AS origem
        FROM treinamento_materiais tm
-       JOIN turmas_treinamento t ON t.plano_id = tm.plano_id AND t.tenant_id = tm.tenant_id
+       JOIN turmas_treinamento t ON t.projeto_id = tm.projeto_id AND t.tenant_id = tm.tenant_id
       WHERE tm.tenant_id = ? AND t.id = ? AND tm.ativo = 1
       ORDER BY tm.ordem ASC, tm.id ASC`,
     [turmaId]
@@ -263,7 +264,7 @@ export async function listarMateriaisTurmaService(
     [turmaId]
   );
 
-  return [...doPlano, ...extras];
+  return [...doProjeto, ...extras];
 }
 
 export async function criarMaterialTurmaService(

@@ -76,7 +76,7 @@ export async function atualizarColaboradorService(
   const result = await tenantExecute(
     tenantId,
     `UPDATE colaboradores
-        SET empresa_id = ?, usuario_id = ?, nome = ?, email = ?,
+        SET tenant_id = ?, empresa_id = ?, usuario_id = ?, nome = ?, email = ?,
             cpf = ?, data_nascimento = ?, identificador = ?, cargo = ?, ativo = ?
       WHERE tenant_id = ? AND id = ?`,
     [
@@ -89,6 +89,7 @@ export async function atualizarColaboradorService(
       dados.identificador ?? null,
       dados.cargo ?? null,
       dados.ativo ?? 1,
+      tenantId,
       id
     ]
   );
@@ -134,13 +135,14 @@ export async function upsertColaboradorService(
     await tenantExecute(
       tenantId,
       `UPDATE colaboradores
-          SET nome = ?, identificador = ?, data_nascimento = ?, cargo = ?
+          SET tenant_id = ?, nome = ?, identificador = ?, data_nascimento = ?, cargo = ?
         WHERE tenant_id = ? AND id = ?`,
       [
         dados.nome,
         dados.identificador ?? null,
         dados.data_nascimento ?? null,
         dados.cargo ?? null,
+        tenantId,
         existente[0].id
       ]
     );

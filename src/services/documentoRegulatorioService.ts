@@ -105,7 +105,7 @@ export async function atualizarDocumentoRegulatorioService(
     tenantId,
     `
       UPDATE documentos_regulatorios
-         SET classificacao_id = ?, nome = ?, sigla = ?, descricao = ?, base_legal = ?, orgao_emissor = ?,
+         SET tenant_id = ?, classificacao_id = ?, nome = ?, sigla = ?, descricao = ?, base_legal = ?, orgao_emissor = ?,
              obrigatoriedade = ?, periodicidade = ?, impacto = ?, exige_responsavel_tecnico = ?, exige_assinatura = ?,
              exige_validade = ?, ativo = ?
        WHERE tenant_id = ? AND id = ?
